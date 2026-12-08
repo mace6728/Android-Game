@@ -1,34 +1,37 @@
 package com.example.campussupply.game
 
 /** 校園裡的四個收件地點。 */
-enum class Category(val label: String, val emoji: String) {
-    LIBRARY("圖書館", "📚"),
-    CAFETERIA("餐廳", "🍱"),
-    CLUB("社團", "🎸"),
-    DORM("宿舍", "🛏️"),
+enum class Category(val label: String) {
+    LIBRARY("圖書館"),
+    CAFETERIA("餐廳"),
+    CLUB("社團"),
+    DORM("宿舍"),
 }
 
-/** 輸送帶上的物品種類:每個物品屬於一個地點。 */
-enum class ItemType(val emoji: String, val category: Category) {
-    BOOK("📖", Category.LIBRARY),
-    NOTES("📝", Category.LIBRARY),
-    PENCIL("✏️", Category.LIBRARY),
-    TEXTBOOK("📚", Category.LIBRARY),
+/**
+ * 輸送帶上的物品種類:每個物品屬於一個地點。
+ * 圖示在 UI 層(ui/Icons.kt)對應,這裡保持純 Kotlin、不依賴 Android。
+ */
+enum class ItemType(val category: Category) {
+    BOOK(Category.LIBRARY),
+    NOTES(Category.LIBRARY),
+    PENCIL(Category.LIBRARY),
+    TEXTBOOK(Category.LIBRARY),
 
-    BENTO("🍱", Category.CAFETERIA),
-    RICE_BALL("🍙", Category.CAFETERIA),
-    BURGER("🍔", Category.CAFETERIA),
-    APPLE("🍎", Category.CAFETERIA),
+    NOODLES(Category.CAFETERIA),
+    RICE_BOWL(Category.CAFETERIA),
+    BURGER(Category.CAFETERIA),
+    APPLE(Category.CAFETERIA),
 
-    SOCCER("⚽", Category.CLUB),
-    GUITAR("🎸", Category.CLUB),
-    BASKETBALL("🏀", Category.CLUB),
-    PALETTE("🎨", Category.CLUB),
+    SOCCER(Category.CLUB),
+    MUSIC(Category.CLUB),
+    BASKETBALL(Category.CLUB),
+    PALETTE(Category.CLUB),
 
-    BED("🛏️", Category.DORM),
-    SHIRT("👕", Category.DORM),
-    SOCKS("🧦", Category.DORM),
-    TEDDY("🧸", Category.DORM),
+    BED(Category.DORM),
+    SHIRT(Category.DORM),
+    LAUNDRY(Category.DORM),
+    TOY(Category.DORM),
 }
 
 /** 輸送帶上的一件物品。[y] 為 0(帶子頂端)到 1(分類線)的正規化位置。 */
@@ -46,9 +49,9 @@ enum class Phase { Playing, Paused, GameOver }
 enum class SortResult { None, Correct, Wrong, Missed }
 
 /** 可使用的技能。 */
-enum class Skill(val label: String, val emoji: String) {
-    FREEZE("凍結", "❄️"),
-    CLEAR("清場", "🧹"),
+enum class Skill(val label: String) {
+    FREEZE("凍結"),
+    CLEAR("清場"),
 }
 
 /** 引擎在一次操作或一個 tick 中發生的事件,給音效與觸覺回饋使用。 */
