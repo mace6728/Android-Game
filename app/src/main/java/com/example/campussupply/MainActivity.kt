@@ -1,0 +1,73 @@
+package com.example.campussupply
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.campussupply.game.Phase
+import com.example.campussupply.ui.CampusTheme
+import com.example.campussupply.ui.GameOverScreen
+import com.example.campussupply.ui.PlayScreen
+import com.example.campussupply.ui.StartScreen
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            CampusTheme { CampusApp() }
+        }
+    }
+}
+
+@Composable
+fun CampusApp(vm: GameViewModel = viewModel()) {
+    val screen by vm.screen.collectAsStateWithLifecycle()
+    val state by vm.state.collectAsStateWithLifecycle()
+    val topScores by vm.topScores.collectAsStateWithLifecycle()
+    val soundOn by vm.soundOn.collectAsStateWithLifecycle()
+
+    // 離開 App(或鎖屏)時自動暫停,避免物品在背景掉光。
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        if (vm.screen.value == Screen.Play) vm.pause()
+    }
+
+    when (screen) {
+        Screen.Start -> StartScreen(
+            topScores = topScores,
+            soundOn = soundOn,
+            onStart = vm::startGame,
+            onToggleSound = vm::toggleSound,
+        )
+
+        Screen.Play -> {
+            BackHandler {
+                if (state.phase == Phase.Paused) vm.resume() else vm.pause()
+            }
+            PlayScreen(
+                state = state,
+                events = vm.events,
+                bestScore = topScores.firstOrNull() ?: 0,
+                onSort = vm::sort,
+                onSkill = vm::useSkill,
+                onPause = vm::pause,
+                onResume = vm::resume,
+                onMenu = vm::backToMenu,
+            )
+        }
+
+        Screen.GameOver -> GameOverScreen(
+            state = state,
+            topScores = topScores,
+            onRetry = vm::startGame,
+            onMenu = vm::backToMenu,
+        )
+    }
+}
