@@ -38,7 +38,7 @@ fun CampusApp(vm: GameViewModel = viewModel()) {
 
     // 離開 App(或鎖屏)時自動暫停,避免物品在背景掉光。
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
-        if (vm.screen.value == Screen.Play) vm.pause()
+        if (vm.screen.value == Screen.Play) vm.pauseFromBackground()
     }
 
     Localized(settings.language) {

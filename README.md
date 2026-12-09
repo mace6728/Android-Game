@@ -45,6 +45,7 @@ app/src/main/java/com/example/campussupply/
 │   ├── Models.kt          Category / ItemType / Difficulty / LevelTheme / BeltItem / GameState
 │   └── GameEngine.kt      所有遊戲規則(純 Kotlin,不依賴 Android,可單元測試)
 ├── data/
+│   ├── Analytics.kt       玩家行為事件的出口(預設只寫 Logcat,可接 Firebase,見 docs/ANALYTICS.md)
 │   ├── ScoreRepository.kt 各難度前 5 名高分
 │   ├── SettingsRepository.kt  GameSettings(音效、震動、難度、語言…)的存取
 │   └── SoundPlayer.kt     ToneGenerator 音效
