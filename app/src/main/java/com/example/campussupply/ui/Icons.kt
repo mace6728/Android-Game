@@ -14,6 +14,7 @@ import com.example.campussupply.R
 import com.example.campussupply.game.Category
 import com.example.campussupply.game.Difficulty
 import com.example.campussupply.game.ItemType
+import com.example.campussupply.game.LevelTheme
 import com.example.campussupply.game.Skill
 
 /*
@@ -40,6 +41,7 @@ fun ItemType.iconRes(): Int = when (this) {
     ItemType.SHIRT -> R.drawable.ic_item_shirt
     ItemType.LAUNDRY -> R.drawable.ic_item_laundry
     ItemType.TOY -> R.drawable.ic_item_toy
+    ItemType.BOMB -> R.drawable.ic_item_bomb
 }
 
 @DrawableRes
@@ -77,6 +79,43 @@ fun Difficulty.labelRes(): Int = when (this) {
     Difficulty.EASY -> R.string.difficulty_easy
     Difficulty.NORMAL -> R.string.difficulty_normal
     Difficulty.HARD -> R.string.difficulty_hard
+}
+
+@StringRes
+fun LevelTheme.labelRes(): Int = when (this) {
+    LevelTheme.NORMAL -> R.string.theme_normal
+    LevelTheme.RUSH -> R.string.theme_rush
+    LevelTheme.BOMBS -> R.string.theme_bombs
+    LevelTheme.GOLD -> R.string.theme_gold
+    LevelTheme.FOCUS -> R.string.theme_focus
+}
+
+/** 剛進入主題關時橫幅上的說明(比名稱多一句該怎麼玩)。 */
+@StringRes
+fun LevelTheme.bannerRes(): Int = when (this) {
+    LevelTheme.NORMAL -> R.string.theme_normal
+    LevelTheme.RUSH -> R.string.theme_rush_banner
+    LevelTheme.BOMBS -> R.string.theme_bombs_banner
+    LevelTheme.GOLD -> R.string.theme_gold_banner
+    LevelTheme.FOCUS -> R.string.theme_focus_banner
+}
+
+@DrawableRes
+fun LevelTheme.iconRes(): Int = when (this) {
+    LevelTheme.NORMAL -> R.drawable.ic_ui_package
+    LevelTheme.RUSH -> R.drawable.ic_ui_bolt
+    LevelTheme.BOMBS -> R.drawable.ic_item_bomb
+    LevelTheme.GOLD -> R.drawable.ic_ui_star
+    LevelTheme.FOCUS -> R.drawable.ic_ui_shipping
+}
+
+/** 主題的代表色:橫幅底色,也用來把輸送帶微微染色,讓玩家一眼看出這關不一樣。 */
+fun LevelTheme.color(): Color = when (this) {
+    LevelTheme.NORMAL -> Color(0xFF3D7EDD)
+    LevelTheme.RUSH -> Color(0xFFF29A2E)
+    LevelTheme.BOMBS -> Color(0xFFD64550)
+    LevelTheme.GOLD -> Color(0xFFE0A100)
+    LevelTheme.FOCUS -> Color(0xFF2E86AB)
 }
 
 /**
