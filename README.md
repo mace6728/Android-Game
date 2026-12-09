@@ -74,6 +74,21 @@ app/src/test/.../GameEngineTest.kt   29 個規則單元測試
 
 或直接用 Android Studio 開啟專案資料夾,按 Run。minSdk 24。
 
+## CI / CD
+
+使用 GitHub Actions(`.github/workflows/`):
+
+- **CI**(`ci.yml`):push 到 `main` 與每個 Pull Request 都會跑單元測試 + `assembleDebug`(產出 debug APK 可從該次 run 的 Artifacts 下載),以及另一個 job 跑 Android lint。
+- **Release**(`release.yml`):推送 `v*` 標籤即自動建置 APK 並建立 GitHub Release:
+  ```bash
+  git tag v1.0.1 && git push origin v1.0.1
+  ```
+  若 repo 設定了 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 四個 Secrets,發佈的是簽章的 release APK;沒設定則退而發佈 debug APK。
+  產生 keystore 並轉成 base64:`keytool -genkeypair -v -keystore release.jks -alias campus -keyalg RSA -keysize 2048 -validity 10000` 然後 `base64 -w0 release.jks`。**keystore 本身不要提交進 repo。**
+- **Dependabot**(`dependabot.yml`):每週檢查 GitHub Actions 與 Gradle 依賴更新。
+
+發版前記得先調整 `app/build.gradle.kts` 的 `versionCode` / `versionName`。
+
 ## 素材與版權
 
 - 圖示:[Material Symbols](https://fonts.google.com/icons)(Google,Rounded、填滿樣式),授權 Apache License 2.0。
