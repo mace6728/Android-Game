@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.campussupply.game.Phase
 import com.example.campussupply.ui.CampusTheme
+import com.example.campussupply.ui.GameLoop
 import com.example.campussupply.ui.GameOverScreen
 import com.example.campussupply.ui.Localized
 import com.example.campussupply.ui.PlayScreen
@@ -46,6 +47,12 @@ fun CampusApp(
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         if (vm.screen.value == Screen.Play) vm.pause()
     }
+
+    // 只有「正在遊玩」時才推進遊戲;暫停、結束或在其他畫面時迴圈完全停止。
+    GameLoop(
+        running = screen == Screen.Play && state.phase == Phase.Playing,
+        onFrame = vm::tick,
+    )
 
     Localized(settings.language) {
         when (screen) {

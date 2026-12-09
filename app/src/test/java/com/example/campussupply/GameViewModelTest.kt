@@ -9,71 +9,46 @@ import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameEvent
 import com.example.campussupply.game.Phase
 import kotlin.random.Random
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 
 /**
- * ViewModel 的測試:用假的儲存 / 音效,並以虛擬時間推進遊戲迴圈,
- * 不需要 Android 環境,也不會真的等待。
+ * ViewModel 的測試:用假的儲存 / 音效,時間由測試直接呼叫 [GameViewModel.tick] 推進,
+ * 不需要 Android 環境,也不需要協程或虛擬時間。
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class GameViewModelTest {
-
-    private val scheduler = TestCoroutineScheduler()
-
-    /** 模擬「系統時鐘比虛擬時間多走了一段」,例如 App 在背景被凍結。 */
-    private var clockSkewNanos = 0L
 
     private var scores = FakeScoreStore()
     private var settingsStore = FakeSettingsStore()
     private val sound = FakeSound()
-
-    @Before
-    fun setUp() {
-        Dispatchers.setMain(StandardTestDispatcher(scheduler))
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
 
     private fun viewModel() = GameViewModel(
         scores = scores,
         settingsStore = settingsStore,
         sound = sound,
         engine = GameEngine(Random(42)),
-        nanoTime = { scheduler.currentTime * 1_000_000L + clockSkewNanos },
     )
 
     // ---- 測試輔助 ----
 
-    private fun TestScope.advanceMillis(ms: Long) {
-        advanceTimeBy(ms)
-        runCurrent()
+    private val frame = 0.016f
+
+    /** 以 60 FPS 的步長推進 [seconds] 秒。 */
+    private fun GameViewModel.run(seconds: Float) {
+        repeat((seconds / frame).toInt()) { tick(frame) }
     }
 
     /** 推進時間直到輸送帶上出現物品。 */
-    private fun TestScope.awaitItem(vm: GameViewModel) {
+    private fun GameViewModel.awaitItem() {
         var guard = 0
-        while (vm.state.value.items.isEmpty() && guard++ < 500) advanceMillis(50)
-        assertTrue("應該會生成物品", vm.state.value.items.isNotEmpty())
+        while (state.value.items.isEmpty() && guard++ < 1_000) tick(frame)
+        assertTrue("應該會生成物品", state.value.items.isNotEmpty())
     }
 
     private fun GameViewModel.slotForFrontItem(correct: Boolean): Int {
@@ -83,22 +58,21 @@ class GameViewModelTest {
         return if (correct) right else s.bins.indices.first { it != right }
     }
 
-    private fun TestScope.sortNext(vm: GameViewModel, correct: Boolean) {
-        awaitItem(vm)
-        vm.sort(vm.slotForFrontItem(correct))
-        runCurrent()
+    private fun GameViewModel.sortNext(correct: Boolean) {
+        awaitItem()
+        sort(slotForFrontItem(correct))
     }
 
     /** 什麼都不做,讓物品掉過分類線直到沒命。 */
-    private fun TestScope.letEverythingFall(vm: GameViewModel) {
-        advanceMillis(60_000)
-        assertEquals(Phase.GameOver, vm.state.value.phase)
+    private fun GameViewModel.letEverythingFall() {
+        run(60f)
+        assertEquals(Phase.GameOver, state.value.phase)
     }
 
     // ---- 初始狀態 ----
 
     @Test
-    fun `starts on the menu with the saved settings and the matching leaderboard`() = runTest(scheduler) {
+    fun `starts on the menu with the saved settings and the matching leaderboard`() {
         settingsStore = FakeSettingsStore(GameSettings(soundOn = false, difficulty = Difficulty.EASY))
         scores = FakeScoreStore(mapOf(Difficulty.EASY to listOf(5), Difficulty.NORMAL to listOf(99)))
         val vm = viewModel()
@@ -110,7 +84,7 @@ class GameViewModelTest {
     }
 
     @Test
-    fun `settings screen opens and closes`() = runTest(scheduler) {
+    fun `settings screen opens and closes`() {
         val vm = viewModel()
         vm.openSettings()
         assertEquals(Screen.Settings, vm.screen.value)
@@ -118,80 +92,108 @@ class GameViewModelTest {
         assertEquals(Screen.Start, vm.screen.value)
     }
 
-    // ---- 遊戲迴圈 ----
+    // ---- tick:遊戲推進 ----
 
     @Test
-    fun `starting a game switches to play and the loop moves the belt`() = runTest(scheduler) {
+    fun `starting a game switches to play and ticks move the belt`() {
         val vm = viewModel()
         vm.startGame()
-        runCurrent()
         assertEquals(Screen.Play, vm.screen.value)
         assertEquals(0f, vm.state.value.beltOffset, 0f)
 
-        advanceMillis(1_000)
+        vm.run(1f)
         assertTrue(vm.state.value.beltOffset > 0f)
         assertEquals(Phase.Playing, vm.state.value.phase)
     }
 
     @Test
-    fun `pausing freezes the game and resuming continues it`() = runTest(scheduler) {
+    fun `a tick moves the belt in proportion to dt`() {
         val vm = viewModel()
         vm.startGame()
-        advanceMillis(1_000)
+        vm.tick(0.02f)
+        assertEquals(GameEngine.beltSpeed(1) * 0.02f, vm.state.value.beltOffset, 1e-6f)
+    }
+
+    @Test
+    fun `a long gap between frames is capped so items do not teleport`() {
+        val vm = viewModel()
+        vm.startGame()
+        vm.tick(10f) // 例如切到背景很久再回來
+
+        val cap = GameEngine.beltSpeed(1) * GameViewModel.MAX_DT
+        assertEquals(cap, vm.state.value.beltOffset, 1e-6f)
+    }
+
+    @Test
+    fun `a negative dt never moves the game backwards`() {
+        val vm = viewModel()
+        vm.startGame()
+        vm.run(0.5f)
+        val before = vm.state.value.beltOffset
+
+        vm.tick(-1f)
+
+        assertEquals(before, vm.state.value.beltOffset, 0f)
+    }
+
+    @Test
+    fun `ticks do nothing while paused and the game continues after resuming`() {
+        val vm = viewModel()
+        vm.startGame()
+        vm.run(1f)
 
         vm.pause()
         val frozenAt = vm.state.value.beltOffset
         assertEquals(Phase.Paused, vm.state.value.phase)
-        advanceMillis(1_000)
+        vm.run(1f)
         assertEquals(frozenAt, vm.state.value.beltOffset, 0f)
 
         vm.resume()
-        advanceMillis(500)
+        vm.run(0.5f)
         assertEquals(Phase.Playing, vm.state.value.phase)
         assertTrue(vm.state.value.beltOffset > frozenAt)
     }
 
     @Test
-    fun `a long gap between frames is capped so items do not teleport`() = runTest(scheduler) {
+    fun `ticks are ignored outside the play screen`() {
         val vm = viewModel()
+        vm.run(2f) // 還在主選單
+        assertEquals(0f, vm.state.value.beltOffset, 0f)
+
         vm.startGame()
-        advanceMillis(100)
-        val before = vm.state.value.beltOffset
-
-        clockSkewNanos += 10_000_000_000L // 這一格 frame 之前,系統時鐘多走了 10 秒
-        advanceMillis(16)
-
-        val moved = vm.state.value.beltOffset - before
-        val cap = GameEngine.beltSpeed(1) * GameViewModel.MAX_DT
-        assertEquals(cap, moved, 1e-4f)
-    }
-
-    @Test
-    fun `going back to the menu stops the loop and resets the game`() = runTest(scheduler) {
-        val vm = viewModel()
-        vm.startGame()
-        advanceMillis(1_000)
-
+        vm.run(1f)
         vm.backToMenu()
+        vm.run(2f)
+
         assertEquals(Screen.Start, vm.screen.value)
         assertEquals(0f, vm.state.value.beltOffset, 0f)
         assertTrue(vm.state.value.items.isEmpty())
+    }
 
-        advanceMillis(2_000)
-        assertEquals(0f, vm.state.value.beltOffset, 0f)
+    @Test
+    fun `going back to the menu resets the game`() {
+        val vm = viewModel()
+        vm.startGame()
+        vm.sortNext(correct = true)
+
+        vm.backToMenu()
+
+        assertEquals(Screen.Start, vm.screen.value)
+        assertEquals(0, vm.state.value.score)
+        assertTrue(vm.state.value.items.isEmpty())
     }
 
     // ---- 遊戲結束與排行榜 ----
 
     @Test
-    fun `finishing a game submits the score once and flags a new record`() = runTest(scheduler) {
+    fun `finishing a game submits the score once and flags a new record`() {
         val vm = viewModel()
         vm.startGame()
-        sortNext(vm, correct = true)
-        sortNext(vm, correct = true)
+        vm.sortNext(correct = true)
+        vm.sortNext(correct = true)
         assertEquals(20, vm.state.value.score)
 
-        letEverythingFall(vm)
+        vm.letEverythingFall()
 
         assertEquals(Screen.GameOver, vm.screen.value)
         assertEquals(listOf(20 to Difficulty.NORMAL), scores.submissions)
@@ -199,32 +201,33 @@ class GameViewModelTest {
         assertEquals(listOf(20), vm.topScores.value)
         assertTrue(GameEvent.GameOver in sound.played)
 
-        // 迴圈已經停了,不會重複送出分數。
-        advanceMillis(5_000)
+        // 結束後再收到 tick(例如 UI 還沒來得及停下迴圈)也不會重複送出分數。
+        vm.run(5f)
         assertEquals(1, scores.submissions.size)
     }
 
     @Test
-    fun `a score below the existing best is not flagged as a record`() = runTest(scheduler) {
+    fun `a score below the existing best is not flagged as a record`() {
         scores = FakeScoreStore(mapOf(Difficulty.NORMAL to listOf(500)))
         val vm = viewModel()
         vm.startGame()
-        sortNext(vm, correct = true)
+        vm.sortNext(correct = true)
 
-        letEverythingFall(vm)
+        vm.letEverythingFall()
 
         assertFalse(vm.state.value.newRecord)
         assertEquals(listOf(500, 10), vm.topScores.value)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `three wrong sorts end the game and play the matching sounds and events`() = runTest(scheduler) {
+    fun `three wrong sorts end the game and play the matching sounds and events`() = runTest {
         val vm = viewModel()
         val events = mutableListOf<GameEvent>()
-        backgroundScope.launch(UnconfinedTestDispatcher(scheduler)) { vm.events.collect { events += it } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.collect { events += it } }
 
         vm.startGame()
-        repeat(GameEngine.START_LIVES) { sortNext(vm, correct = false) }
+        repeat(GameEngine.START_LIVES) { vm.sortNext(correct = false) }
 
         val expected = List(GameEngine.START_LIVES) { GameEvent.Wrong } + GameEvent.GameOver
         assertEquals(expected, events)
@@ -234,41 +237,41 @@ class GameViewModelTest {
     }
 
     @Test
-    fun `the score goes to the difficulty the game started on`() = runTest(scheduler) {
+    fun `the score goes to the difficulty the game started on`() {
         val vm = viewModel()
         vm.updateSettings { it.copy(difficulty = Difficulty.HARD) }
         vm.startGame()
         // 即使中途(例如程式其他地方)改了設定,這局還是算在困難榜。
         vm.updateSettings { it.copy(difficulty = Difficulty.EASY) }
 
-        letEverythingFall(vm)
+        vm.letEverythingFall()
 
         assertEquals(Difficulty.HARD, scores.submissions.single().second)
     }
 
     @Test
-    fun `playing again after game over starts from a clean state`() = runTest(scheduler) {
+    fun `playing again after game over starts from a clean state`() {
         val vm = viewModel()
         vm.startGame()
-        sortNext(vm, correct = true)
-        letEverythingFall(vm)
+        vm.sortNext(correct = true)
+        vm.letEverythingFall()
         assertEquals(Screen.GameOver, vm.screen.value)
 
         vm.startGame()
-        runCurrent()
 
         assertEquals(Screen.Play, vm.screen.value)
         assertEquals(0, vm.state.value.score)
         assertEquals(GameEngine.START_LIVES, vm.state.value.lives)
         assertFalse(vm.state.value.newRecord)
-        advanceMillis(500)
+        vm.run(0.5f)
         assertEquals(Phase.Playing, vm.state.value.phase)
+        assertTrue(vm.state.value.beltOffset > 0f)
     }
 
     // ---- 設定與清除排行榜 ----
 
     @Test
-    fun `updating settings saves them and applies sound and leaderboard immediately`() = runTest(scheduler) {
+    fun `updating settings saves them and applies sound and leaderboard immediately`() {
         scores = FakeScoreStore(mapOf(Difficulty.HARD to listOf(200)))
         val vm = viewModel()
         assertEquals(emptyList<Int>(), vm.topScores.value)
@@ -283,7 +286,7 @@ class GameViewModelTest {
     }
 
     @Test
-    fun `clearing scores empties the leaderboard`() = runTest(scheduler) {
+    fun `clearing scores empties the leaderboard`() {
         scores = FakeScoreStore(mapOf(Difficulty.NORMAL to listOf(10)))
         val vm = viewModel()
         assertEquals(listOf(10), vm.topScores.value)
@@ -297,7 +300,7 @@ class GameViewModelTest {
     // ---- 生命週期 ----
 
     @Test
-    fun `clearing the view model releases the sound player`() = runTest(scheduler) {
+    fun `clearing the view model releases the sound player`() {
         val store = ViewModelStore()
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")

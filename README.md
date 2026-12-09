@@ -37,7 +37,7 @@ Kotlin + Jetpack Compose 期末作業。致敬 Whitehouse Arcade 上的 **Supply
 ```
 app/src/main/java/com/example/campussupply/
 ├── MainActivity.kt        進入點,依畫面狀態切換 Screen,並套用語言設定
-├── GameViewModel.kt       遊戲迴圈(~60 FPS)、畫面狀態;儲存、音效、時鐘都由建構子注入(正式組裝見 factory)
+├── GameViewModel.kt       畫面狀態與遊戲進度(`tick(dt)` 推進);儲存與音效由建構子注入(正式組裝見 factory)
 ├── game/
 │   ├── Models.kt          Category / ItemType / Difficulty / BeltItem / GameState
 │   └── GameEngine.kt      所有遊戲規則(純 Kotlin,不依賴 Android,可單元測試)
@@ -48,17 +48,18 @@ app/src/main/java/com/example/campussupply/
 │   └── SoundPlayer.kt     ToneGenerator 音效
 └── ui/
     ├── Theme.kt, StartScreen.kt, PlayScreen.kt, GameOverScreen.kt, SettingsScreen.kt
+    ├── GameLoop.kt        用 Compose frame clock(withFrameNanos)驅動遊戲,暫停 / 背景時完全停止
     ├── Localized.kt       讓整個畫面立即改用指定語言的資源
     ├── SortFx.kt          分類回饋動畫(飛進箱子、彈回、抖動、得分飄字)
     └── Icons.kt           物品 / 地點 / 技能 → 圖示資源的對應表
 app/src/main/res/drawable/ic_*.xml   40 個向量圖示(Material Symbols)
 app/src/main/res/values/strings.xml, values-en/strings.xml   所有介面文字(中文 / 英文)
-app/src/test/                        46 個單元測試:GameEngineTest(規則)、GameViewModelTest(迴圈、排行榜、設定)、
+app/src/test/                        49 個單元測試:GameEngineTest(規則)、GameViewModelTest(tick、排行榜、設定)、
                                      ScoreRepositoryTest / SettingsRepositoryTest;Fakes.kt 是假的儲存與音效
 .github/workflows/ci.yml             每次 push / PR 自動跑單元測試、lint、組建 debug APK
 ```
 
-設計重點:**規則(GameEngine)與畫面(Compose)分離**。ViewModel 每個 frame 呼叫 `engine.update(dt)`,
+設計重點:**規則(GameEngine)與畫面(Compose)分離**。ViewModel 每個畫面更新(`GameLoop`)呼叫 `engine.update(dt)`,
 把不可變的 `GameState` 快照推到 `StateFlow`,Compose 只負責依狀態繪製;輸送帶用 `Canvas` 畫,物品是帶陰影的圓角卡片,
 上面疊向量圖示(`Icons.kt` 負責對應,所以 `game/` 套件完全不依賴 Android)。
 物品圖示的顏色刻意不跟地點顏色綁定,避免玩家只靠顏色比對就能過關。

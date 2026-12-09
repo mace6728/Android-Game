@@ -3,7 +3,6 @@ package com.example.campussupply
 import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.campussupply.data.GameSettings
@@ -19,30 +18,25 @@ import com.example.campussupply.game.GameEvent
 import com.example.campussupply.game.GameState
 import com.example.campussupply.game.Phase
 import com.example.campussupply.game.Skill
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 
 enum class Screen { Start, Play, GameOver, Settings }
 
 /**
- * 遊戲迴圈與畫面狀態。所有外部依賴(儲存、音效、時鐘)都從建構子注入,
- * 正式環境由 [factory] 組裝,單元測試則換成假物件。
- *
- * @param nanoTime 單調時鐘(奈秒)。測試時換成虛擬時間,迴圈才不會依賴真實時間。
+ * 畫面狀態與遊戲進度。這裡沒有自己的計時器:時間由 UI 層用 frame clock 呼叫 [tick] 推進,
+ * 所以測試只要直接呼叫 `tick(dt)`,不需要虛擬時間或協程。
+ * 外部依賴(儲存、音效)都從建構子注入,正式環境由 [factory] 組裝,單元測試則換成假物件。
  */
 class GameViewModel(
     private val scores: ScoreStore,
     private val settingsStore: SettingsStore,
     private val sound: SoundEffects,
     private val engine: GameEngine = GameEngine(),
-    private val nanoTime: () -> Long = System::nanoTime,
 ) : ViewModel() {
 
     private val _settings = MutableStateFlow(settingsStore.load())
@@ -68,15 +62,12 @@ class GameViewModel(
     private val _events = MutableSharedFlow<GameEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<GameEvent> = _events.asSharedFlow()
 
-    private var loop: Job? = null
-
     fun startGame() {
         gameDifficulty = _settings.value.difficulty
         engine.difficulty = gameDifficulty
         engine.reset()
         publish(emptyList())
         _screen.value = Screen.Play
-        startLoop()
     }
 
     fun sort(slot: Int) = publish(engine.sort(slot))
@@ -94,7 +85,6 @@ class GameViewModel(
     }
 
     fun backToMenu() {
-        loop?.cancel()
         engine.reset()
         publish(emptyList())
         _topScores.value = scores.topScores(_settings.value.difficulty)
@@ -123,20 +113,14 @@ class GameViewModel(
         _topScores.value = scores.topScores(_settings.value.difficulty)
     }
 
-    private fun startLoop() {
-        loop?.cancel()
-        loop = viewModelScope.launch {
-            var last = nanoTime()
-            while (true) {
-                delay(FRAME_MILLIS)
-                val now = nanoTime()
-                // 限制單次 dt,避免切到背景再回來時物品瞬間飛過去。
-                val dt = ((now - last) / 1_000_000_000f).coerceAtMost(MAX_DT)
-                last = now
-                publish(engine.update(dt))
-                if (engine.snapshot().phase == Phase.GameOver) break
-            }
-        }
+    /**
+     * 推進遊戲 [dtSeconds] 秒。由 UI 層的 frame clock 每個畫面更新呼叫一次(見 `ui/GameLoop.kt`),
+     * 所以畫面在背景、暫停或不在遊玩畫面時不會有任何空轉。
+     */
+    fun tick(dtSeconds: Float) {
+        if (_screen.value != Screen.Play) return
+        // 限制單次 dt,避免切到背景再回來、或卡頓之後物品瞬間飛過去。
+        publish(engine.update(dtSeconds.coerceIn(0f, MAX_DT)))
     }
 
     private fun publish(events: List<GameEvent>) {
@@ -151,9 +135,8 @@ class GameViewModel(
         _state.value = snapshot
     }
 
-    /** 結束這一局:停掉迴圈、把分數記進該難度的排行榜、切到結束畫面。回傳帶有破紀錄旗標的快照。 */
+    /** 結束這一局:把分數記進該難度的排行榜、切到結束畫面。回傳帶有破紀錄旗標的快照。 */
     private fun finishGame(finalState: GameState): GameState {
-        loop?.cancel()
         val record = scores.submit(finalState.score, gameDifficulty)
         _topScores.value = scores.topScores(gameDifficulty)
         _screen.value = Screen.GameOver
@@ -165,7 +148,7 @@ class GameViewModel(
     }
 
     companion object {
-        const val FRAME_MILLIS = 16L
+        /** 單次 [tick] 最多推進的秒數。 */
         const val MAX_DT = 0.05f
 
         /** 正式環境的組裝方式:用 SharedPreferences 與 ToneGenerator 的實作。 */
