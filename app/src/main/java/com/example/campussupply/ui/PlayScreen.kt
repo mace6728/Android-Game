@@ -10,13 +10,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,12 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,18 +42,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -83,7 +72,6 @@ import com.example.campussupply.game.GameEvent
 import com.example.campussupply.game.GameState
 import com.example.campussupply.game.Phase
 import com.example.campussupply.game.Skill
-import com.example.campussupply.game.SortEffect
 import com.example.campussupply.game.SortResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
@@ -91,7 +79,8 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-internal val ItemSize = 60.dp
+/** 物品卡片的邊長。24 個素材像素 × 3dp;裡面放 16x16 的物品圖(48dp)。 */
+internal val ItemSize = 72.dp
 
 /** 物品卡片左上角在輸送帶(寬 [widthPx]、高 [heightPx])裡的位置。輸送帶本身與飛行動畫共用,才不會對不上。 */
 internal fun itemTopLeft(item: BeltItem, widthPx: Float, heightPx: Float, itemPx: Float): Offset {
@@ -188,34 +177,23 @@ private fun Hud(state: GameState, bestScore: Int, onPause: () -> Unit) {
                 Text(stringResource(R.string.hud_level, state.level), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     repeat(GameEngine.START_LIVES) { i ->
-                        GameIcon(
-                            R.drawable.ic_ui_heart,
-                            tint = if (i < state.lives) Danger else Ink.copy(alpha = 0.18f),
-                            size = 22.dp,
-                        )
+                        GameIcon(R.drawable.px_ui_heart, 32.dp, grayed = i >= state.lives)
                     }
                 }
             }
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .shadow(4.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .border(BorderStroke(2.dp, Ink.copy(alpha = 0.2f)), CircleShape)
-                    .clickable(onClick = onPause),
-                contentAlignment = Alignment.Center,
-            ) { GameIcon(R.drawable.ic_ui_pause, Ink, 24.dp) }
+            PixelButton(PixelTone.Grey, onPause, Modifier.size(56.dp)) {
+                GameIcon(R.drawable.px_ui_pause, 32.dp)
+            }
         }
         // 連擊與倍率
         val comboColor = if (state.multiplier >= 3) Danger else Category.CAFETERIA.color()
         Row(
-            Modifier.height(20.dp),
+            Modifier.height(26.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (state.combo >= 2) {
-                GameIcon(R.drawable.ic_ui_fire, comboColor, 18.dp)
+                GameIcon(R.drawable.px_ui_fire, 24.dp)
                 Text(
                     stringResource(R.string.hud_combo, state.combo, state.multiplier),
                     fontSize = 14.sp,
@@ -232,7 +210,7 @@ private fun Belt(state: GameState, modifier: Modifier) {
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clipToBounds() // 條紋會畫到範圍外,要裁掉
             .background(Color(0xFFDDE3EC)),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -245,13 +223,8 @@ private fun Belt(state: GameState, modifier: Modifier) {
         val front = state.items.maxByOrNull { it.y }
 
         Canvas(Modifier.fillMaxSize()) {
-            // 輸送帶
-            drawRoundRect(
-                color = BeltGray,
-                topLeft = Offset(beltLeft, 0f),
-                size = Size(beltW, size.height),
-                cornerRadius = CornerRadius(12f, 12f),
-            )
+            // 輸送帶(直角,配合像素風)
+            drawRect(color = BeltGray, topLeft = Offset(beltLeft, 0f), size = Size(beltW, size.height))
             // 會移動的條紋,讓畫面有輸送帶往下動的感覺。
             val spacing = 56f
             val shift = (state.beltOffset * size.height) % spacing
@@ -295,60 +268,53 @@ private fun Belt(state: GameState, modifier: Modifier) {
 
         // 提示橫幅
         val banner = when {
-            state.isFrozen -> Banner(R.drawable.ic_skill_freeze, stringResource(R.string.banner_frozen, state.freezeLeft), Ice)
+            state.isFrozen -> Banner(R.drawable.px_skill_freeze, stringResource(R.string.banner_frozen, state.freezeLeft))
             else -> null
         }
         if (banner != null) {
             Row(
                 modifier = Modifier
                     .padding(top = 10.dp)
-                    .shadow(4.dp, RoundedCornerShape(50))
-                    .clip(RoundedCornerShape(50))
-                    .background(banner.color)
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                    .ninePatch(PixelTone.Blue.normal)
+                    .padding(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                GameIcon(banner.icon, Color.White, 20.dp)
+                GameIcon(banner.icon, 32.dp)
                 Text(banner.text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
     }
 }
 
-private data class Banner(val icon: Int, val text: String, val color: Color)
+private data class Banner(val icon: Int, val text: String)
 
-/** 輸送帶上的一件物品:白色圓角卡片 + 陰影 + 各自的點綴色圖示,微微傾斜;最前面那件會輕輕跳動並有金框。 */
+/**
+ * 輸送帶上的一件物品:Kenney 的卡片(最前面那件是黃色、其餘灰白)+ 16x16 的物品圖;最前面那件會輕輕跳動。
+ * [cardRes] 可以指定別的底色,飛行動畫用它表示答對(黃)或答錯(橘)。
+ */
 @Composable
 internal fun ItemCard(
     item: BeltItem,
     isFront: Boolean,
     modifier: Modifier,
     animatePulse: Boolean = true,
-    frontBorder: Color = Gold,
+    cardRes: Int? = null,
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    val tilt = ((item.id * 37) % 13 - 6).toFloat() // -6°..+6°,每件固定,看起來像隨手放上去的
     val scale = if (isFront && animatePulse) rememberPulse() else 1f
+    val res = cardRes ?: if (isFront) PixelTone.Yellow.normal else PixelTone.Grey.normal
     Box(
         modifier = modifier
             .size(ItemSize)
             .graphicsLayer {
-                rotationZ = tilt
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(if (isFront) 10.dp else 4.dp, shape)
-            .clip(shape)
-            .background(Color.White)
-            .then(if (isFront) Modifier.border(3.dp, frontBorder, shape) else Modifier),
+            .ninePatch(res),
         contentAlignment = Alignment.Center,
     ) {
-        GameIcon(
-            item.type.iconRes(),
-            tint = item.type.accent().copy(alpha = if (isFront) 1f else 0.85f),
-            size = 38.dp,
-        )
+        // 卡片下緣有立體陰影,物品圖往上抬一點才會在正面中央。
+        GameIcon(item.type.iconRes(), 48.dp, Modifier.padding(bottom = 6.dp))
     }
 }
 
@@ -392,33 +358,30 @@ private fun SkillButton(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.height(44.dp),
-        shape = RoundedCornerShape(22.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Ink,
-            disabledContainerColor = Ink.copy(alpha = 0.25f),
-            disabledContentColor = Color.White.copy(alpha = 0.7f),
-        ),
-    ) {
-        GameIcon(skill.iconRes(), LocalContentColor.current, 20.dp)
-        Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.skill_button, stringResource(skill.labelRes()), charges), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    PixelButton(PixelTone.Slate, onClick, modifier.height(56.dp), enabled) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GameIcon(skill.iconRes(), 32.dp)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(R.string.skill_button, stringResource(skill.labelRes()), charges),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+            )
+        }
     }
 }
 
 @Composable
 private fun BinRow(state: GameState, showHint: Boolean, onSort: (Int) -> Unit, onBounds: (Int, Rect) -> Unit) {
+    val unit = rememberPixelPx()
     Row(
         Modifier
             .fillMaxWidth()
-            .height(96.dp),
+            .height(112.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         state.bins.forEachIndexed { index, category ->
-            val shape = RoundedCornerShape(18.dp)
             val interaction = remember { MutableInteractionSource() }
             val pressed by interaction.collectIsPressedAsState()
             val scale by animateFloatAsState(
@@ -445,7 +408,8 @@ private fun BinRow(state: GameState, showHint: Boolean, onSort: (Int) -> Unit, o
                 fxProgress.animateTo(1f, tween(if (kind == BinFx.Wrong) 380 else 320, easing = LinearEasing))
             }
 
-            Column(
+            val tone = category.tone()
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -462,34 +426,30 @@ private fun BinRow(state: GameState, showHint: Boolean, onSort: (Int) -> Unit, o
                         scaleY = scale * (1f + bump)
                         if (fxKind == BinFx.Wrong) translationX = shakeOffset(p, shakePx, cycles = 4)
                     }
-                    .shadow(6.dp, shape)
-                    .clip(shape)
-                    .background(
-                        Brush.verticalGradient(listOf(lerp(category.color(), Color.White, 0.2f), category.color())),
-                    )
+                    .ninePatch(if (pressed) tone.pressed else tone.normal)
                     .drawWithContent {
                         drawContent()
+                        // 回饋色只蓋在按鈕正面(扣掉邊框與下緣陰影),不蓋到像素外框。
+                        val u = unit.toFloat()
+                        val topLeft = Offset(3f * u, 3f * u)
+                        val area = Size(size.width - 6f * u, size.height - 8f * u)
                         val fade = 1f - fxProgress.value
                         when (fxKind) {
-                            BinFx.Hit -> drawRect(Color.White.copy(alpha = 0.45f * fade))
-                            BinFx.Hint -> drawRect(Color.White.copy(alpha = 0.35f * sin(fxProgress.value * PI.toFloat())))
-                            BinFx.Wrong -> drawRect(Danger.copy(alpha = 0.55f * fade))
+                            BinFx.Hit -> drawRect(Color.White.copy(alpha = 0.45f * fade), topLeft, area)
+                            BinFx.Hint -> drawRect(Color.White.copy(alpha = 0.35f * sin(fxProgress.value * PI.toFloat())), topLeft, area)
+                            BinFx.Wrong -> drawRect(Danger.copy(alpha = 0.55f * fade), topLeft, area)
                             BinFx.None -> Unit
                         }
                     }
-                    .clickable(interactionSource = interaction, indication = null) { onSort(index) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                    .clickable(interactionSource = interaction, indication = null) { onSort(index) }
+                    .padding(bottom = 6.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.22f)),
-                    contentAlignment = Alignment.Center,
-                ) { GameIcon(category.iconRes(), Color.White, 28.dp) }
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(category.labelRes()), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    GameIcon(category.iconRes(), 48.dp)
+                    Spacer(Modifier.height(2.dp))
+                    Text(stringResource(category.labelRes()), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
             }
         }
     }
@@ -509,26 +469,17 @@ private fun PauseOverlay(onResume: () -> Unit, onMenu: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GameIcon(R.drawable.ic_ui_pause, Color.White, 36.dp)
+                GameIcon(R.drawable.px_ui_pause, 48.dp)
                 Text(stringResource(R.string.pause_title), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(24.dp))
-            Button(
-                onClick = onResume,
-                modifier = Modifier
-                    .width(220.dp)
-                    .height(56.dp),
-                shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Category.CLUB.color()),
-            ) { Text(stringResource(R.string.pause_resume), fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+            PixelButton(PixelTone.Green, onResume, Modifier.width(240.dp).height(68.dp)) {
+                Text(stringResource(R.string.pause_resume), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
             Spacer(Modifier.height(12.dp))
-            OutlinedButton(
-                onClick = onMenu,
-                modifier = Modifier
-                    .width(220.dp)
-                    .height(48.dp),
-                shape = RoundedCornerShape(24.dp),
-            ) { Text(stringResource(R.string.to_menu), color = Color.White) }
+            PixelButton(PixelTone.Grey, onMenu, Modifier.width(240.dp).height(60.dp)) {
+                Text(stringResource(R.string.to_menu), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
+            }
         }
     }
 }

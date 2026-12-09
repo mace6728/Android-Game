@@ -14,23 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,74 +45,73 @@ fun StartScreen(
             .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(16.dp))
-        Box(
-            Modifier
-                .size(96.dp)
-                .shadow(8.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(lerp(Category.LIBRARY.color(), Color.White, 0.2f), Category.LIBRARY.color()))),
-            contentAlignment = Alignment.Center,
-        ) { GameIcon(R.drawable.ic_ui_school, Color.White, 56.dp) }
-        Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.app_name),
-            fontSize = 34.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Ink,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(R.string.start_subtitle),
-            fontSize = 14.sp,
-            color = Ink.copy(alpha = 0.6f),
-        )
+        Spacer(Modifier.height(8.dp))
+        // 標題牌:校舍 + 遊戲名稱
+        PixelCard(Modifier.fillMaxWidth(), res = R.drawable.ui_panel_tan) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                GameIcon(R.drawable.px_ui_school, 80.dp)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.app_name),
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Ink,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    stringResource(R.string.start_subtitle),
+                    fontSize = 14.sp,
+                    color = Ink.copy(alpha = 0.7f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
         Spacer(Modifier.height(16.dp))
 
+        // 四個地點
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Category.entries.forEach { c ->
                 Box(
                     Modifier
-                        .shadow(4.dp, RoundedCornerShape(14.dp))
-                        .background(c.color(), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                ) { GameIcon(c.iconRes(), Color.White, 28.dp) }
+                        .size(72.dp)
+                        .ninePatch(c.tone().normal)
+                        .padding(bottom = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) { GameIcon(c.iconRes(), 48.dp) }
             }
         }
         Spacer(Modifier.height(20.dp))
 
-        Button(
-            onClick = onStart,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp),
-            shape = RoundedCornerShape(30.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Category.LIBRARY.color()),
-        ) {
-            GameIcon(R.drawable.ic_ui_play, Color.White, 30.dp)
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.start_play), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        PixelButton(PixelTone.Green, onStart, Modifier.fillMaxWidth().height(72.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GameIcon(R.drawable.px_ui_play, 32.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.start_play), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+            }
         }
-        TextButton(onClick = onSettings) {
-            GameIcon(R.drawable.ic_ui_settings, Ink, 20.dp)
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.start_settings), color = Ink)
+        Spacer(Modifier.height(10.dp))
+        PixelButton(PixelTone.Grey, onSettings, Modifier.width(200.dp).height(56.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GameIcon(R.drawable.px_ui_settings, 32.dp)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.start_settings), color = Ink, fontWeight = FontWeight.Bold)
+            }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(16.dp))
         InfoCard(
             title = stringResource(R.string.howto_title),
             lines = listOf(
-                R.drawable.ic_ui_package to stringResource(R.string.howto_sort),
-                R.drawable.ic_ui_heart to stringResource(R.string.howto_lives),
-                R.drawable.ic_ui_fire to stringResource(R.string.howto_combo),
-                R.drawable.ic_skill_freeze to stringResource(R.string.howto_skills),
+                R.drawable.px_ui_package to stringResource(R.string.howto_sort),
+                R.drawable.px_ui_heart to stringResource(R.string.howto_lives),
+                R.drawable.px_ui_fire to stringResource(R.string.howto_combo),
+                R.drawable.px_skill_freeze to stringResource(R.string.howto_skills),
             ),
         )
         Spacer(Modifier.height(12.dp))
         InfoCard(
             title = stringResource(R.string.leaderboard_title, stringResource(difficulty.labelRes())),
-            titleIcon = R.drawable.ic_ui_trophy,
+            titleIcon = R.drawable.px_ui_trophy,
             lines = if (topScores.isEmpty()) listOf(null to stringResource(R.string.leaderboard_empty))
             else topScores.mapIndexed { i, s -> null to stringResource(R.string.leaderboard_row, i + 1, s) },
         )
@@ -134,20 +122,15 @@ fun StartScreen(
 /** [lines] 的每一項是「(圖示或 null) to 文字」。 */
 @Composable
 private fun InfoCard(title: String, lines: List<Pair<Int?, String>>, titleIcon: Int? = null) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PixelCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (titleIcon != null) GameIcon(titleIcon, Gold, 24.dp)
+                if (titleIcon != null) GameIcon(titleIcon, 32.dp)
                 Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
             }
             lines.forEach { (icon, text) ->
-                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (icon != null) GameIcon(icon, Category.LIBRARY.color(), 20.dp, Modifier.padding(top = 1.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (icon != null) GameIcon(icon, 32.dp)
                     Text(text, fontSize = 14.sp, color = Ink.copy(alpha = 0.85f))
                 }
             }

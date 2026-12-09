@@ -1,7 +1,7 @@
 # 校園分類大作戰 (Campus Supply Line)
 
 Kotlin + Jetpack Compose 期末作業。致敬 Whitehouse Arcade 上的 **Supply Line**(分類/輸送帶玩法),
-**只借用玩法**,主題、文字與音效皆為原創:校園裡的包裹與物品要送到正確的地點。圖示使用開源的 Material Symbols(見文末「素材與版權」)。
+**只借用玩法**,主題、文字與音效皆為原創:校園裡的包裹與物品要送到正確的地點。美術是**像素風**:物品與圖示為自己畫的 16x16 像素圖,按鈕與面板使用 CC0 的 Kenney Pixel UI Pack(見文末「素材與版權」)。
 
 ## 玩法
 
@@ -49,15 +49,18 @@ app/src/main/java/com/example/campussupply/
     ├── Theme.kt, StartScreen.kt, PlayScreen.kt, GameOverScreen.kt, SettingsScreen.kt
     ├── Localized.kt       讓整個畫面立即改用指定語言的資源
     ├── SortFx.kt          分類回饋動畫(飛進箱子、彈回、抖動、得分飄字)
+    ├── PixelUi.kt         像素風元件:九宮格背景、按鈕、面板、開關、圖示(最近鄰縮放)
     └── Icons.kt           物品 / 地點 / 技能 → 圖示資源的對應表
-app/src/main/res/drawable/ic_*.xml   40 個向量圖示(Material Symbols)
+app/src/main/res/drawable-nodpi/px_*.png   40 張 16x16 像素圖(物品、地點、技能、UI 小圖示)
+app/src/main/res/drawable-nodpi/ui_*.png   14 張 Kenney 九宮格(按鈕與面板)
+docs/art/                  像素圖的產生腳本(Python)、原圖與預覽,美術規範見 docs/ART_STYLE.md
 app/src/main/res/values/strings.xml, values-en/strings.xml   所有介面文字(中文 / 英文)
 app/src/test/.../GameEngineTest.kt   16 個規則單元測試
 ```
 
 設計重點:**規則(GameEngine)與畫面(Compose)分離**。ViewModel 每個 frame 呼叫 `engine.update(dt)`,
-把不可變的 `GameState` 快照推到 `StateFlow`,Compose 只負責依狀態繪製;輸送帶用 `Canvas` 畫,物品是帶陰影的圓角卡片,
-上面疊向量圖示(`Icons.kt` 負責對應,所以 `game/` 套件完全不依賴 Android)。
+把不可變的 `GameState` 快照推到 `StateFlow`,Compose 只負責依狀態繪製;輸送帶用 `Canvas` 畫,物品是 Kenney 九宮格卡片,
+上面疊像素圖(`Icons.kt` 負責對應,所以 `game/` 套件完全不依賴 Android)。
 物品圖示的顏色刻意不跟地點顏色綁定,避免玩家只靠顏色比對就能過關。
 
 ## 建置與執行
@@ -73,9 +76,13 @@ app/src/test/.../GameEngineTest.kt   16 個規則單元測試
 
 ## 素材與版權
 
-- 圖示:[Material Symbols](https://fonts.google.com/icons)(Google,Rounded、填滿樣式),授權 Apache License 2.0。
-  已轉成 Android 向量圖放在 `app/src/main/res/drawable/ic_*.xml`;輸送帶、卡片、陰影與動畫以 Compose 繪製。
-  Apache 2.0 授權全文:https://www.apache.org/licenses/LICENSE-2.0
+- 物品、地點、技能與小圖示(`res/drawable-nodpi/px_*.png`):**自己畫的** 16x16 像素圖,
+  由 `docs/art/gen_items.py`、`docs/art/gen_icons.py` 用程式產生(矩形、橢圓、線與自動描邊),無外部素材。
+- 按鈕與面板(`res/drawable-nodpi/ui_*.png`):[Kenney Pixel UI Pack](https://kenney.nl/assets/pixel-ui-pack)(Kenney Vleugels,www.kenney.nl),
+  授權 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)(公有領域,可商用,署名非強制,這裡仍註明出處)。
+  只取用其中的九宮格按鈕與面板,在 `PixelUi.kt` 以最近鄰縮放繪製;輸送帶與動畫以 Compose 繪製。
+- 字型:目前使用系統預設字型(尚未換成像素字型)。
+- (已移除)原本使用的 Material Symbols 向量圖示不再使用。
 - 音效:系統 `ToneGenerator` 即時合成,無音檔。
 - 僅致敬原作的「分類」玩法;名稱、主題、文字皆為原創。
 
