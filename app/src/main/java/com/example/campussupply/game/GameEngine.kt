@@ -36,6 +36,9 @@ class GameEngine(private val random: Random = Random.Default) {
     private var shuffleTimer = shuffleInterval(2)
     private var nextSkillIsFreeze = true
 
+    /** 分類動畫的流水號;reset 時刻意不歸零,讓 UI 永遠能分辨新舊。 */
+    private var sortSeq = 0
+
     private fun newState() = GameState(bins = Category.entries.take(2))
 
     fun snapshot(): GameState = state
@@ -132,8 +135,11 @@ class GameEngine(private val random: Random = Random.Default) {
         val front = state.items.maxByOrNull { it.y } ?: return emptyList()
         val events = mutableListOf<GameEvent>()
         var s = state.copy(items = state.items.filterNot { it.id == front.id })
+        val correctSlot = s.bins.indexOf(front.type.category)
+        val correct = front.type.category == s.bins[slot]
+        val pointsBefore = s.score
 
-        if (front.type.category == s.bins[slot]) {
+        if (correct) {
             val combo = s.combo + 1
             val multiplier = multiplierFor(combo)
             val sorted = s.sorted + 1
@@ -173,6 +179,16 @@ class GameEngine(private val random: Random = Random.Default) {
                 events += GameEvent.GameOver
             }
         }
+        s = s.copy(
+            lastSort = SortEffect(
+                seq = ++sortSeq,
+                item = front,
+                slot = slot,
+                correct = correct,
+                correctSlot = correctSlot,
+                points = s.score - pointsBefore,
+            ),
+        )
         state = s
         return events
     }

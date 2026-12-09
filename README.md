@@ -29,6 +29,7 @@ Kotlin + Jetpack Compose 期末作業。致敬 Whitehouse Arcade 上的 **Supply
 3. **教室異動事件**:第 2 關起,每隔一段時間地點的順序會被洗牌(事前 2 秒先警告)。玩家不能靠肌肉記憶,必須看清楚圖示再點。
 4. **本機排行榜**:前 5 名高分存在手機上(SharedPreferences),結束時顯示是否破紀錄。
 5. **內建合成音效 + 觸覺回饋**:用 `ToneGenerator` 產生音效(沒有任何音檔,無版權疑慮),分錯時震動;主選單可關閉音效。
+6. **分類回饋動畫**:答對時物品飛進箱子、箱子彈一下並飄出 `+分數`;答錯時物品被彈回、箱子抖動閃紅、畫面震動並飄出 `-1` 愛心,同時讓正確的箱子亮一下,告訴玩家本來該送去哪。引擎只記錄「分了什麼、送去哪、對不對」(`GameState.lastSort`),動畫全在 UI 層。
 
 ## 專案結構
 
@@ -44,9 +45,10 @@ app/src/main/java/com/example/campussupply/
 │   └── SoundPlayer.kt     ToneGenerator 音效
 └── ui/
     ├── Theme.kt, StartScreen.kt, PlayScreen.kt, GameOverScreen.kt
+    ├── SortFx.kt          分類回饋動畫(飛進箱子、彈回、抖動、得分飄字)
     └── Icons.kt           物品 / 地點 / 技能 → 圖示資源的對應表
 app/src/main/res/drawable/ic_*.xml   35 個向量圖示(Material Symbols)
-app/src/test/.../GameEngineTest.kt   13 個規則單元測試
+app/src/test/.../GameEngineTest.kt   15 個規則單元測試
 ```
 
 設計重點:**規則(GameEngine)與畫面(Compose)分離**。ViewModel 每個 frame 呼叫 `engine.update(dt)`,

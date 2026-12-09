@@ -74,6 +74,46 @@ class GameEngineTest {
     }
 
     @Test
+    fun `each sort records an effect with a growing sequence number`() {
+        val e = engine()
+        assertEquals(null, e.snapshot().lastSort)
+
+        e.waitForItem()
+        val frontBefore = e.snapshot().items.maxBy { it.y }
+        val right = e.correctSlot()
+        e.sort(right)
+        val first = e.snapshot().lastSort!!
+        assertEquals(frontBefore.id, first.item.id)
+        assertEquals(right, first.slot)
+        assertEquals(right, first.correctSlot)
+        assertTrue(first.correct)
+        assertEquals(GameEngine.BASE_POINTS, first.points)
+
+        e.waitForItem()
+        val right2 = e.correctSlot()
+        e.sort(e.wrongSlot())
+        val second = e.snapshot().lastSort!!
+        assertEquals(first.seq + 1, second.seq)
+        assertEquals(false, second.correct)
+        assertEquals(right2, second.correctSlot)
+        assertNotEquals(second.slot, second.correctSlot)
+        assertEquals(0, second.points)
+    }
+
+    @Test
+    fun `sort effect sequence keeps counting after a reset`() {
+        val e = engine()
+        e.waitForItem()
+        e.sort(e.correctSlot())
+        val before = e.snapshot().lastSort!!.seq
+        e.reset()
+        assertEquals(null, e.snapshot().lastSort)
+        e.waitForItem()
+        e.sort(e.correctSlot())
+        assertTrue(e.snapshot().lastSort!!.seq > before)
+    }
+
+    @Test
     fun `item reaching the line is missed`() {
         val e = engine()
         var missed = false

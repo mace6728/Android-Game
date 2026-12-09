@@ -1,6 +1,8 @@
 package com.example.campussupply.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,13 +43,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -55,6 +63,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -70,11 +81,23 @@ import com.example.campussupply.game.GameEvent
 import com.example.campussupply.game.GameState
 import com.example.campussupply.game.Phase
 import com.example.campussupply.game.Skill
+import com.example.campussupply.game.SortEffect
 import com.example.campussupply.game.SortResult
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
-private val ItemSize = 60.dp
+internal val ItemSize = 60.dp
+
+/** 物品卡片左上角在輸送帶(寬 [widthPx]、高 [heightPx])裡的位置。輸送帶本身與飛行動畫共用,才不會對不上。 */
+internal fun itemTopLeft(item: BeltItem, widthPx: Float, heightPx: Float, itemPx: Float): Offset {
+    val beltW = widthPx * 0.62f
+    val beltLeft = (widthPx - beltW) / 2f
+    val left = beltLeft + (beltW - itemPx) * ((item.x - 0.35f) / 0.3f)
+    return Offset(left, item.y * (heightPx - itemPx))
+}
 
 @Composable
 fun PlayScreen(
@@ -96,20 +119,51 @@ fun PlayScreen(
         }
     }
 
+    val density = LocalDensity.current
+    val itemPx = with(density) { ItemSize.toPx() }
+    val shakePx = with(density) { 10.dp.toPx() }
+
+    // 分類動畫需要知道輸送帶與各箱子在畫面上的位置(視窗座標),在版面配置時記下來。
+    var beltBounds by remember { mutableStateOf(Rect.Zero) }
+    var fxOrigin by remember { mutableStateOf(Offset.Zero) }
+    val binBounds = remember { mutableMapOf<Int, Rect>() }
+    val flying = remember { mutableStateListOf<FlyingSortEntry>() }
+    val shake = remember { Animatable(1f) } // 1 = 靜止
+
+    OnNewSort(state.lastSort) { e ->
+        val bin = binBounds[e.slot]
+        if (beltBounds.width > 0f && bin != null) {
+            val start = beltBounds.topLeft + itemTopLeft(e.item, beltBounds.width, beltBounds.height, itemPx) - fxOrigin
+            flying += FlyingSortEntry(e, start, bin.center - fxOrigin)
+        }
+        if (!e.correct) {
+            shake.snapTo(0f)
+            shake.animateTo(1f, tween(380, easing = LinearEasing))
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Cream)
+                // 背景不動、內容左右抖,避免抖動時露出邊緣。
+                .graphicsLayer { translationX = shakeOffset(shake.value, shakePx) }
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Hud(state, bestScore, onPause)
-            Belt(state, Modifier.weight(1f))
+            Belt(state, Modifier.weight(1f).onGloballyPositioned { beltBounds = it.boundsInWindow() })
             SkillBar(state, onSkill)
-            BinRow(state, onSort)
+            BinRow(state, onSort) { index, bounds -> binBounds[index] = bounds }
+        }
+        // 特效層:蓋在整個畫面上,但不攔截觸控。
+        Box(Modifier.fillMaxSize().onGloballyPositioned { fxOrigin = it.positionInWindow() }) {
+            flying.forEach { entry ->
+                key(entry.fx.seq) { FlyingSort(entry) { flying.remove(entry) } }
+            }
         }
         if (state.phase == Phase.Paused) PauseOverlay(onResume, onMenu)
     }
@@ -223,8 +277,9 @@ private fun Belt(state: GameState, modifier: Modifier) {
 
         state.items.forEach { item ->
             val isFront = item.id == front?.id
-            val left = beltLeft + (beltW - itemPx) * item.x.let { (it - 0.35f) / 0.3f }
-            val top = item.y * (heightPx - itemPx)
+            val pos = itemTopLeft(item, widthPx, heightPx, itemPx)
+            val left = pos.x
+            val top = pos.y
             ItemCard(
                 item = item,
                 isFront = isFront,
@@ -264,10 +319,16 @@ private data class Banner(val icon: Int, val text: String, val color: Color)
 
 /** 輸送帶上的一件物品:白色圓角卡片 + 陰影 + 各自的點綴色圖示,微微傾斜;最前面那件會輕輕跳動並有金框。 */
 @Composable
-private fun ItemCard(item: BeltItem, isFront: Boolean, modifier: Modifier) {
+internal fun ItemCard(
+    item: BeltItem,
+    isFront: Boolean,
+    modifier: Modifier,
+    animatePulse: Boolean = true,
+    frontBorder: Color = Gold,
+) {
     val shape = RoundedCornerShape(16.dp)
     val tilt = ((item.id * 37) % 13 - 6).toFloat() // -6°..+6°,每件固定,看起來像隨手放上去的
-    val scale = if (isFront) rememberPulse() else 1f
+    val scale = if (isFront && animatePulse) rememberPulse() else 1f
     Box(
         modifier = modifier
             .size(ItemSize)
@@ -279,7 +340,7 @@ private fun ItemCard(item: BeltItem, isFront: Boolean, modifier: Modifier) {
             .shadow(if (isFront) 10.dp else 4.dp, shape)
             .clip(shape)
             .background(Color.White)
-            .then(if (isFront) Modifier.border(3.dp, Gold, shape) else Modifier),
+            .then(if (isFront) Modifier.border(3.dp, frontBorder, shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         GameIcon(
@@ -348,7 +409,7 @@ private fun SkillButton(
 }
 
 @Composable
-private fun BinRow(state: GameState, onSort: (Int) -> Unit) {
+private fun BinRow(state: GameState, onSort: (Int) -> Unit, onBounds: (Int, Rect) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -364,19 +425,57 @@ private fun BinRow(state: GameState, onSort: (Int) -> Unit) {
                 animationSpec = spring(dampingRatio = 0.55f, stiffness = 600f),
                 label = "binScale",
             )
+
+            // 分類回饋:點對的箱子「接住」物品時彈一下;點錯的箱子抖動並閃紅光;
+            // 答錯時再讓正確的箱子輕輕亮一下,告訴玩家本來該送去哪。
+            val fxProgress = remember { Animatable(1f) } // 0→1,1 = 靜止
+            var fxKind by remember { mutableStateOf(BinFx.None) }
+            val shakePx = with(LocalDensity.current) { 8.dp.toPx() }
+            OnNewSort(state.lastSort) { e ->
+                val kind = when {
+                    index == e.slot && e.correct -> BinFx.Hit
+                    index == e.slot -> BinFx.Wrong
+                    index == e.correctSlot && !e.correct -> BinFx.Hint
+                    else -> return@OnNewSort
+                }
+                fxKind = kind
+                if (kind == BinFx.Hit) delay(CORRECT_FLIGHT_MS * 3L / 4L) // 等物品飛到才彈
+                fxProgress.snapTo(0f)
+                fxProgress.animateTo(1f, tween(if (kind == BinFx.Wrong) 380 else 320, easing = LinearEasing))
+            }
+
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    // 位置要在套用縮放/抖動之前記錄,飛行動畫才會飛到箱子「本來」的位置。
+                    .onGloballyPositioned { onBounds(index, it.boundsInWindow()) }
                     .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
+                        val p = fxProgress.value
+                        val bump = when (fxKind) {
+                            BinFx.Hit -> 0.09f * sin(p * PI.toFloat())
+                            BinFx.Hint -> 0.06f * sin(p * PI.toFloat())
+                            else -> 0f
+                        }
+                        scaleX = scale * (1f + bump)
+                        scaleY = scale * (1f + bump)
+                        if (fxKind == BinFx.Wrong) translationX = shakeOffset(p, shakePx, cycles = 4)
                     }
                     .shadow(6.dp, shape)
                     .clip(shape)
                     .background(
                         Brush.verticalGradient(listOf(lerp(category.color(), Color.White, 0.2f), category.color())),
                     )
+                    .drawWithContent {
+                        drawContent()
+                        val fade = 1f - fxProgress.value
+                        when (fxKind) {
+                            BinFx.Hit -> drawRect(Color.White.copy(alpha = 0.45f * fade))
+                            BinFx.Hint -> drawRect(Color.White.copy(alpha = 0.35f * sin(fxProgress.value * PI.toFloat())))
+                            BinFx.Wrong -> drawRect(Danger.copy(alpha = 0.55f * fade))
+                            BinFx.None -> Unit
+                        }
+                    }
                     .clickable(interactionSource = interaction, indication = null) { onSort(index) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -394,6 +493,9 @@ private fun BinRow(state: GameState, onSort: (Int) -> Unit) {
         }
     }
 }
+
+/** 箱子上正在播放的回饋種類。 */
+private enum class BinFx { None, Hit, Wrong, Hint }
 
 @Composable
 private fun PauseOverlay(onResume: () -> Unit, onMenu: () -> Unit) {

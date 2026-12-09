@@ -48,6 +48,20 @@ enum class Phase { Playing, Paused, GameOver }
 /** 最近一次分類的結果,UI 用來顯示閃光與回饋。 */
 enum class SortResult { None, Correct, Wrong, Missed }
 
+/**
+ * 最近一次「玩家點了分類箱」的結果,給 UI 播放飛行/彈跳/抖動動畫用。
+ * [seq] 每次分類遞增,UI 靠它判斷「這是新的一次」;[item] 是被分掉的那件物品(含當時的位置);
+ * [slot] 是玩家點的箱子,[correctSlot] 是正確答案的箱子(答錯時 UI 會輕輕提示),[points] 是這次得分(答錯為 0)。
+ */
+data class SortEffect(
+    val seq: Int,
+    val item: BeltItem,
+    val slot: Int,
+    val correct: Boolean,
+    val correctSlot: Int,
+    val points: Int,
+)
+
 /** 可使用的技能。 */
 enum class Skill(val label: String) {
     FREEZE("凍結"),
@@ -82,6 +96,8 @@ data class GameState(
     val shuffledBanner: Float = 0f,
     val lastResult: SortResult = SortResult.None,
     val resultFlash: Float = 0f,
+    /** 最近一次分類的動畫資料;沒分類過時為 null。 */
+    val lastSort: SortEffect? = null,
     /** 輸送帶累積位移,UI 拿來畫移動的條紋。 */
     val beltOffset: Float = 0f,
     /** 本局是否打破最高分(由 ViewModel 在結束時填入)。 */
