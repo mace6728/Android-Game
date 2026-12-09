@@ -156,7 +156,7 @@ private fun LevelCard(def: LevelDef, stars: Int, unlocked: Boolean, onClick: () 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 if (unlocked) def.title() else stringResource(R.string.select_locked),
-                fontSize = if (unlocked) 16.sp else 12.sp,
+                fontSize = if (unlocked) 16.sp else 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 2,
@@ -167,12 +167,17 @@ private fun LevelCard(def: LevelDef, stars: Int, unlocked: Boolean, onClick: () 
     }
 }
 
-/** 彩色卡片上的星星:沒拿到的用半透明白色,才看得出來。 */
+/** 彩色卡片上的星星:放在白色底的小膠囊裡,橘色、綠色等任何卡片顏色上金星都看得清楚。 */
 @Composable
 private fun StarRowOnColor(earned: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(
+        modifier = Modifier
+            .background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         repeat(3) { i ->
-            GameIcon(R.drawable.ic_ui_star, if (i < earned) Gold else Color.White.copy(alpha = 0.4f), 20.dp)
+            GameIcon(R.drawable.ic_ui_star, if (i < earned) Gold else Ink.copy(alpha = 0.16f), 20.dp)
         }
     }
 }

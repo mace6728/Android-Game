@@ -205,7 +205,7 @@ private fun LevelIntroOverlay(def: LevelDef, onStart: () -> Unit, onBack: () -> 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 GameIcon(R.drawable.ic_ui_star, Gold, 22.dp)
                 Text(
-                    stringResource(R.string.goal_label) + ":" + def.goal.text(),
+                    stringResource(R.string.goal_line, def.goal.text()),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Ink,

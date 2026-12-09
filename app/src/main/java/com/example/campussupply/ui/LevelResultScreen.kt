@@ -100,7 +100,7 @@ fun LevelResultScreen(
         } else {
             // 失敗時再提醒一次這一關的目標,方便下一次調整打法。
             Text(
-                stringResource(R.string.goal_label) + ":" + def.goal.text(),
+                stringResource(R.string.goal_line, def.goal.text()),
                 fontSize = 16.sp,
                 color = Ink.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,

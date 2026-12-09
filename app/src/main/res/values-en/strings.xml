@@ -72,8 +72,8 @@
     <string name="settings_cancel">Cancel</string>
 
     <string name="select_title">Select a level</string>
-    <string name="select_locked">Clear the previous level first</string>
-    <string name="goal_label">Goal</string>
+    <string name="select_locked">Locked</string>
+    <string name="goal_line">Goal: %1$s</string>
     <string name="goal_sort">Sort %1$d items correctly</string>
     <string name="goal_survive">Survive %1$d seconds</string>
     <string name="goal_combo">Reach a %1$d-item combo</string>
