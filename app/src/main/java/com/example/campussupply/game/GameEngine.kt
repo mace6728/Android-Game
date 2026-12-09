@@ -16,9 +16,7 @@ class GameEngine(private val random: Random = Random.Default) {
         const val SORTS_PER_LEVEL = 10
         const val SORTS_PER_SKILL = 6
         const val FREEZE_SECONDS = 4f
-        const val SHUFFLE_WARN_SECONDS = 2f
         const val RESULT_FLASH_SECONDS = 0.35f
-        const val SHUFFLED_BANNER_SECONDS = 1.8f
         const val MAX_MULTIPLIER = 5
         const val BASE_POINTS = 10
         const val CLEAR_POINTS_PER_ITEM = 5
@@ -27,13 +25,14 @@ class GameEngine(private val random: Random = Random.Default) {
         fun multiplierFor(combo: Int) = minOf(MAX_MULTIPLIER, 1 + combo / 5)
         fun beltSpeed(level: Int) = minOf(0.55f, 0.16f + 0.03f * (level - 1))
         fun spawnInterval(level: Int) = maxOf(0.6f, 1.7f - 0.12f * (level - 1))
-        fun shuffleInterval(level: Int) = maxOf(12f, 22f - 2f * (level - 2))
     }
+
+    /** 難度只影響輸送帶速度與出現頻率,規則與計分不變。從設定頁選擇,開始新遊戲前套用。 */
+    var difficulty: Difficulty = Difficulty.NORMAL
 
     private var state = newState()
     private var nextId = 0
     private var spawnTimer = 0.4f
-    private var shuffleTimer = shuffleInterval(2)
     private var nextSkillIsFreeze = true
 
     /** 分類動畫的流水號;reset 時刻意不歸零,讓 UI 永遠能分辨新舊。 */
@@ -47,7 +46,6 @@ class GameEngine(private val random: Random = Random.Default) {
         state = newState()
         nextId = 0
         spawnTimer = 0.4f
-        shuffleTimer = shuffleInterval(2)
         nextSkillIsFreeze = true
     }
 
@@ -63,10 +61,7 @@ class GameEngine(private val random: Random = Random.Default) {
     fun update(dt: Float): List<GameEvent> {
         if (state.phase != Phase.Playing) return emptyList()
         val events = mutableListOf<GameEvent>()
-        var s = state.copy(
-            resultFlash = maxOf(0f, state.resultFlash - dt),
-            shuffledBanner = maxOf(0f, state.shuffledBanner - dt),
-        )
+        var s = state.copy(resultFlash = maxOf(0f, state.resultFlash - dt))
         if (s.resultFlash == 0f) s = s.copy(lastResult = SortResult.None)
 
         if (s.freezeLeft > 0f) {
@@ -76,7 +71,7 @@ class GameEngine(private val random: Random = Random.Default) {
         }
 
         // 移動物品
-        val speed = beltSpeed(s.level)
+        val speed = beltSpeed(s.level) * difficulty.speedFactor
         var items = s.items.map { it.copy(y = it.y + speed * dt) }
         s = s.copy(beltOffset = s.beltOffset + speed * dt)
 
@@ -98,26 +93,8 @@ class GameEngine(private val random: Random = Random.Default) {
         // 生成新物品
         spawnTimer -= dt
         if (spawnTimer <= 0f) {
-            spawnTimer += spawnInterval(s.level)
+            spawnTimer += spawnInterval(s.level) * difficulty.spawnFactor
             items = items + spawnItem(s.bins)
-        }
-
-        // 教室異動:第 2 關起,箱子的順序會突然洗牌
-        if (s.level >= 2) {
-            shuffleTimer -= dt
-            if (shuffleTimer <= SHUFFLE_WARN_SECONDS && !s.shuffleWarning && shuffleTimer > 0f) {
-                s = s.copy(shuffleWarning = true)
-                events += GameEvent.ShuffleWarning
-            }
-            if (shuffleTimer <= 0f) {
-                s = s.copy(
-                    bins = shuffled(s.bins),
-                    shuffleWarning = false,
-                    shuffledBanner = SHUFFLED_BANNER_SECONDS,
-                )
-                shuffleTimer = shuffleInterval(s.level)
-                events += GameEvent.Shuffled
-            }
         }
 
         s = s.copy(items = items)
@@ -232,16 +209,6 @@ class GameEngine(private val random: Random = Random.Default) {
             result = result + Category.entries.first { it !in result }
         }
         return result
-    }
-
-    private fun shuffled(bins: List<Category>): List<Category> {
-        if (bins.size < 2) return bins
-        var candidate = bins.shuffled(random)
-        // 確保真的有變動,否則「異動」就沒意義了。
-        var guard = 0
-        while (candidate == bins && guard++ < 20) candidate = bins.shuffled(random)
-        if (candidate == bins) candidate = bins.drop(1) + bins.first()
-        return candidate
     }
 
     private fun grantSkill(s: GameState): Pair<GameState, Boolean> {

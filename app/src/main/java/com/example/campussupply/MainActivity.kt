@@ -14,7 +14,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.campussupply.game.Phase
 import com.example.campussupply.ui.CampusTheme
 import com.example.campussupply.ui.GameOverScreen
+import com.example.campussupply.ui.Localized
 import com.example.campussupply.ui.PlayScreen
+import com.example.campussupply.ui.SettingsScreen
 import com.example.campussupply.ui.StartScreen
 
 class MainActivity : ComponentActivity() {
@@ -32,42 +34,56 @@ fun CampusApp(vm: GameViewModel = viewModel()) {
     val screen by vm.screen.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val topScores by vm.topScores.collectAsStateWithLifecycle()
-    val soundOn by vm.soundOn.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
 
     // 離開 App(或鎖屏)時自動暫停,避免物品在背景掉光。
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         if (vm.screen.value == Screen.Play) vm.pause()
     }
 
-    when (screen) {
-        Screen.Start -> StartScreen(
-            topScores = topScores,
-            soundOn = soundOn,
-            onStart = vm::startGame,
-            onToggleSound = vm::toggleSound,
-        )
+    Localized(settings.language) {
+        when (screen) {
+            Screen.Start -> StartScreen(
+                topScores = topScores,
+                difficulty = settings.difficulty,
+                onStart = vm::startGame,
+                onSettings = vm::openSettings,
+            )
 
-        Screen.Play -> {
-            BackHandler {
-                if (state.phase == Phase.Paused) vm.resume() else vm.pause()
+            Screen.Settings -> {
+                BackHandler(onBack = vm::closeSettings)
+                SettingsScreen(
+                    settings = settings,
+                    onChange = vm::updateSettings,
+                    onClearScores = vm::clearScores,
+                    onBack = vm::closeSettings,
+                )
             }
-            PlayScreen(
+
+            Screen.Play -> {
+                BackHandler {
+                    if (state.phase == Phase.Paused) vm.resume() else vm.pause()
+                }
+                PlayScreen(
+                    state = state,
+                    events = vm.events,
+                    settings = settings,
+                    bestScore = topScores.firstOrNull() ?: 0,
+                    onSort = vm::sort,
+                    onSkill = vm::useSkill,
+                    onPause = vm::pause,
+                    onResume = vm::resume,
+                    onMenu = vm::backToMenu,
+                )
+            }
+
+            Screen.GameOver -> GameOverScreen(
                 state = state,
-                events = vm.events,
-                bestScore = topScores.firstOrNull() ?: 0,
-                onSort = vm::sort,
-                onSkill = vm::useSkill,
-                onPause = vm::pause,
-                onResume = vm::resume,
+                topScores = topScores,
+                difficulty = settings.difficulty,
+                onRetry = vm::startGame,
                 onMenu = vm::backToMenu,
             )
         }
-
-        Screen.GameOver -> GameOverScreen(
-            state = state,
-            topScores = topScores,
-            onRetry = vm::startGame,
-            onMenu = vm::backToMenu,
-        )
     }
 }

@@ -1,6 +1,7 @@
 package com.example.campussupply.ui
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.campussupply.R
 import com.example.campussupply.game.Category
+import com.example.campussupply.game.Difficulty
 import com.example.campussupply.game.ItemType
 import com.example.campussupply.game.Skill
 
@@ -52,6 +54,29 @@ fun Category.iconRes(): Int = when (this) {
 fun Skill.iconRes(): Int = when (this) {
     Skill.FREEZE -> R.drawable.ic_skill_freeze
     Skill.CLEAR -> R.drawable.ic_skill_clear
+}
+
+/* 顯示用的文字也放在 UI 層(strings.xml),game/ 只放規則,不碰語言。 */
+
+@StringRes
+fun Category.labelRes(): Int = when (this) {
+    Category.LIBRARY -> R.string.cat_library
+    Category.CAFETERIA -> R.string.cat_cafeteria
+    Category.CLUB -> R.string.cat_club
+    Category.DORM -> R.string.cat_dorm
+}
+
+@StringRes
+fun Skill.labelRes(): Int = when (this) {
+    Skill.FREEZE -> R.string.skill_freeze
+    Skill.CLEAR -> R.string.skill_clear
+}
+
+@StringRes
+fun Difficulty.labelRes(): Int = when (this) {
+    Difficulty.EASY -> R.string.difficulty_easy
+    Difficulty.NORMAL -> R.string.difficulty_normal
+    Difficulty.HARD -> R.string.difficulty_hard
 }
 
 /**

@@ -1,11 +1,11 @@
 package com.example.campussupply.game
 
 /** 校園裡的四個收件地點。 */
-enum class Category(val label: String) {
-    LIBRARY("圖書館"),
-    CAFETERIA("餐廳"),
-    CLUB("社團"),
-    DORM("宿舍"),
+enum class Category {
+    LIBRARY,
+    CAFETERIA,
+    CLUB,
+    DORM,
 }
 
 /**
@@ -63,13 +63,23 @@ data class SortEffect(
 )
 
 /** 可使用的技能。 */
-enum class Skill(val label: String) {
-    FREEZE("凍結"),
-    CLEAR("清場"),
+enum class Skill {
+    FREEZE,
+    CLEAR,
 }
 
 /** 引擎在一次操作或一個 tick 中發生的事件,給音效與觸覺回饋使用。 */
-enum class GameEvent { Correct, Wrong, Missed, SkillEarned, SkillUsed, LevelUp, Shuffled, ShuffleWarning, GameOver }
+enum class GameEvent { Correct, Wrong, Missed, SkillEarned, SkillUsed, LevelUp, GameOver }
+
+/**
+ * 難度:[speedFactor] 乘在輸送帶速度上,[spawnFactor] 乘在物品出現的間隔上(小於 1 = 出現得更頻繁)。
+ * 每個難度各自有一份排行榜,所以簡單模式的高分不會蓋過困難模式。
+ */
+enum class Difficulty(val speedFactor: Float, val spawnFactor: Float) {
+    EASY(0.75f, 1.25f),
+    NORMAL(1f, 1f),
+    HARD(1.3f, 0.8f),
+}
 
 /** 給 UI 繪製的不可變快照。 */
 data class GameState(
@@ -90,10 +100,6 @@ data class GameState(
     val clearCharges: Int = 0,
     /** 凍結剩餘秒數,>0 時輸送帶停止。 */
     val freezeLeft: Float = 0f,
-    /** 距離下次「教室異動」的秒數;<= 警告門檻時 UI 會顯示警告。 */
-    val shuffleWarning: Boolean = false,
-    /** 異動剛發生後的提示剩餘秒數。 */
-    val shuffledBanner: Float = 0f,
     val lastResult: SortResult = SortResult.None,
     val resultFlash: Float = 0f,
     /** 最近一次分類的動畫資料;沒分類過時為 null。 */

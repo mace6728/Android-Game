@@ -1,3 +1,77 @@
 <resources>
+    <!-- 預設語言:繁體中文。英文版在 values-en/strings.xml,兩邊的 key 必須一致。 -->
     <string name="app_name">校園分類大作戰</string>
+
+    <!-- 地點與技能 -->
+    <string name="cat_library">圖書館</string>
+    <string name="cat_cafeteria">餐廳</string>
+    <string name="cat_club">社團</string>
+    <string name="cat_dorm">宿舍</string>
+    <string name="skill_freeze">凍結</string>
+    <string name="skill_clear">清場</string>
+
+    <!-- 難度 -->
+    <string name="difficulty_easy">簡單</string>
+    <string name="difficulty_normal">普通</string>
+    <string name="difficulty_hard">困難</string>
+
+    <!-- 主選單 -->
+    <string name="start_subtitle">Campus Supply Line</string>
+    <string name="start_play">開始遊戲</string>
+    <string name="start_settings">設定</string>
+    <string name="howto_title">玩法</string>
+    <string name="howto_sort">物品從輸送帶落下,點下方的地點,把最靠近底線的那一件送到正確的地方。</string>
+    <string name="howto_lives">分錯或讓物品掉過底線,都會扣 1 條命(共 3 條)。</string>
+    <string name="howto_combo">連續分對會累積連擊,分數倍率最高 ×5。</string>
+    <string name="howto_skills">每分對 6 件可獲得技能:凍結時間、清場。</string>
+    <string name="leaderboard_title">本機排行榜(%1$s)</string>
+    <string name="leaderboard_empty">還沒有紀錄,來當第一名吧!</string>
+    <string name="leaderboard_row">%1$d.  %2$d 分</string>
+
+    <!-- 遊戲畫面 -->
+    <string name="hud_level">第 %1$d 關</string>
+    <string name="hud_best">最高 %1$d</string>
+    <string name="hud_combo">連擊 %1$d  ×%2$d</string>
+    <string name="banner_frozen">時間凍結 %1$.1f 秒</string>
+    <string name="skill_button">%1$s ×%2$d</string>
+    <string name="pause_title">暫停中</string>
+    <string name="pause_resume">繼續</string>
+    <string name="to_menu">回主選單</string>
+
+    <!-- 結束畫面 -->
+    <string name="over_title">今天的包裹沒送完…</string>
+    <string name="over_new_record">新紀錄!</string>
+    <string name="over_points_unit">分</string>
+    <string name="over_stat_level">到達關卡</string>
+    <string name="over_stat_sorted">成功分類</string>
+    <string name="over_stat_combo">最高連擊</string>
+    <string name="over_stat_errors">分錯 / 漏接</string>
+    <string name="over_stat_accuracy">正確率</string>
+    <string name="over_sorted_value">%1$d 件</string>
+    <string name="over_this_run">← 這局</string>
+    <string name="over_retry">再玩一次</string>
+
+    <!-- 設定頁 -->
+    <string name="settings_title">設定</string>
+    <string name="settings_back">返回</string>
+    <string name="settings_section_feedback">聲音與回饋</string>
+    <string name="settings_section_game">遊戲</string>
+    <string name="settings_section_language">語言</string>
+    <string name="settings_section_data">資料</string>
+    <string name="settings_sound">音效</string>
+    <string name="settings_sound_desc">分類、答錯、升關時的提示音</string>
+    <string name="settings_vibration">震動</string>
+    <string name="settings_vibration_desc">答錯或漏接時手機震動</string>
+    <string name="settings_shake">畫面震動</string>
+    <string name="settings_shake_desc">答錯時整個畫面晃一下</string>
+    <string name="settings_hint">答錯提示</string>
+    <string name="settings_hint_desc">答錯時讓正確的箱子亮一下</string>
+    <string name="settings_difficulty">難度</string>
+    <string name="settings_difficulty_desc">影響輸送帶速度與物品出現頻率,每個難度有各自的排行榜</string>
+    <string name="settings_language_desc">立即切換介面語言</string>
+    <string name="settings_clear_scores">清除排行榜</string>
+    <string name="settings_clear_scores_desc">刪除所有難度的最高分紀錄</string>
+    <string name="settings_clear_confirm">確定要清除所有難度的排行榜嗎?這個動作無法復原。</string>
+    <string name="settings_clear_yes">清除</string>
+    <string name="settings_cancel">取消</string>
 </resources>

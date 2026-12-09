@@ -68,12 +68,14 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campussupply.R
+import com.example.campussupply.data.GameSettings
 import com.example.campussupply.game.BeltItem
 import com.example.campussupply.game.Category
 import com.example.campussupply.game.GameEngine
@@ -103,6 +105,7 @@ internal fun itemTopLeft(item: BeltItem, widthPx: Float, heightPx: Float, itemPx
 fun PlayScreen(
     state: GameState,
     events: SharedFlow<GameEvent>,
+    settings: GameSettings,
     bestScore: Int,
     onSort: (Int) -> Unit,
     onSkill: (Skill) -> Unit,
@@ -111,9 +114,9 @@ fun PlayScreen(
     onMenu: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    LaunchedEffect(events) {
+    LaunchedEffect(events, settings.vibrationOn) {
         events.collect { e ->
-            if (e == GameEvent.Wrong || e == GameEvent.Missed) {
+            if (settings.vibrationOn && (e == GameEvent.Wrong || e == GameEvent.Missed)) {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             }
         }
@@ -136,7 +139,7 @@ fun PlayScreen(
             val start = beltBounds.topLeft + itemTopLeft(e.item, beltBounds.width, beltBounds.height, itemPx) - fxOrigin
             flying += FlyingSortEntry(e, start, bin.center - fxOrigin)
         }
-        if (!e.correct) {
+        if (!e.correct && settings.screenShakeOn) {
             shake.snapTo(0f)
             shake.animateTo(1f, tween(380, easing = LinearEasing))
         }
@@ -157,7 +160,7 @@ fun PlayScreen(
             Hud(state, bestScore, onPause)
             Belt(state, Modifier.weight(1f).onGloballyPositioned { beltBounds = it.boundsInWindow() })
             SkillBar(state, onSkill)
-            BinRow(state, onSort) { index, bounds -> binBounds[index] = bounds }
+            BinRow(state, settings.wrongHintOn, onSort) { index, bounds -> binBounds[index] = bounds }
         }
         // 特效層:蓋在整個畫面上,但不攔截觸控。
         Box(Modifier.fillMaxSize().onGloballyPositioned { fxOrigin = it.positionInWindow() }) {
@@ -179,10 +182,10 @@ private fun Hud(state: GameState, bestScore: Int, onPause: () -> Unit) {
         ) {
             Column {
                 Text("${state.score}", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
-                Text("最高 ${maxOf(bestScore, state.score)}", fontSize = 12.sp, color = Ink.copy(alpha = 0.6f))
+                Text(stringResource(R.string.hud_best, maxOf(bestScore, state.score)), fontSize = 12.sp, color = Ink.copy(alpha = 0.6f))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("第 ${state.level} 關", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text(stringResource(R.string.hud_level, state.level), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     repeat(GameEngine.START_LIVES) { i ->
                         GameIcon(
@@ -214,7 +217,7 @@ private fun Hud(state: GameState, bestScore: Int, onPause: () -> Unit) {
             if (state.combo >= 2) {
                 GameIcon(R.drawable.ic_ui_fire, comboColor, 18.dp)
                 Text(
-                    "連擊 ${state.combo}  ×${state.multiplier}",
+                    stringResource(R.string.hud_combo, state.combo, state.multiplier),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = comboColor,
@@ -292,9 +295,7 @@ private fun Belt(state: GameState, modifier: Modifier) {
 
         // 提示橫幅
         val banner = when {
-            state.shuffleWarning -> Banner(R.drawable.ic_ui_warning, "教室即將異動!", Gold)
-            state.shuffledBanner > 0f -> Banner(R.drawable.ic_ui_campaign, "教室已異動,看清楚再點!", Danger)
-            state.isFrozen -> Banner(R.drawable.ic_skill_freeze, "時間凍結 %.1f 秒".format(state.freezeLeft), Ice)
+            state.isFrozen -> Banner(R.drawable.ic_skill_freeze, stringResource(R.string.banner_frozen, state.freezeLeft), Ice)
             else -> null
         }
         if (banner != null) {
@@ -404,12 +405,12 @@ private fun SkillButton(
     ) {
         GameIcon(skill.iconRes(), LocalContentColor.current, 20.dp)
         Spacer(Modifier.width(6.dp))
-        Text("${skill.label} ×$charges", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.skill_button, stringResource(skill.labelRes()), charges), fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun BinRow(state: GameState, onSort: (Int) -> Unit, onBounds: (Int, Rect) -> Unit) {
+private fun BinRow(state: GameState, showHint: Boolean, onSort: (Int) -> Unit, onBounds: (Int, Rect) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -435,7 +436,7 @@ private fun BinRow(state: GameState, onSort: (Int) -> Unit, onBounds: (Int, Rect
                 val kind = when {
                     index == e.slot && e.correct -> BinFx.Hit
                     index == e.slot -> BinFx.Wrong
-                    index == e.correctSlot && !e.correct -> BinFx.Hint
+                    index == e.correctSlot && !e.correct && showHint -> BinFx.Hint
                     else -> return@OnNewSort
                 }
                 fxKind = kind
@@ -488,7 +489,7 @@ private fun BinRow(state: GameState, onSort: (Int) -> Unit, onBounds: (Int, Rect
                     contentAlignment = Alignment.Center,
                 ) { GameIcon(category.iconRes(), Color.White, 28.dp) }
                 Spacer(Modifier.height(4.dp))
-                Text(category.label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(stringResource(category.labelRes()), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
     }
@@ -509,7 +510,7 @@ private fun PauseOverlay(onResume: () -> Unit, onMenu: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GameIcon(R.drawable.ic_ui_pause, Color.White, 36.dp)
-                Text("暫停中", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.pause_title), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(24.dp))
             Button(
@@ -519,7 +520,7 @@ private fun PauseOverlay(onResume: () -> Unit, onMenu: () -> Unit) {
                     .height(56.dp),
                 shape = RoundedCornerShape(28.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Category.CLUB.color()),
-            ) { Text("繼續", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.pause_resume), fontSize = 20.sp, fontWeight = FontWeight.Bold) }
             Spacer(Modifier.height(12.dp))
             OutlinedButton(
                 onClick = onMenu,
@@ -527,7 +528,7 @@ private fun PauseOverlay(onResume: () -> Unit, onMenu: () -> Unit) {
                     .width(220.dp)
                     .height(48.dp),
                 shape = RoundedCornerShape(24.dp),
-            ) { Text("回主選單", color = Color.White) }
+            ) { Text(stringResource(R.string.to_menu), color = Color.White) }
         }
     }
 }

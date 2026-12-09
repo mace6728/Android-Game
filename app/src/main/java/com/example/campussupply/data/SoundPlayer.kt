@@ -25,8 +25,6 @@ class SoundPlayer {
             GameEvent.SkillEarned -> ToneGenerator.TONE_PROP_PROMPT to 200
             GameEvent.SkillUsed -> ToneGenerator.TONE_PROP_ACK to 200
             GameEvent.LevelUp -> ToneGenerator.TONE_CDMA_CONFIRM to 300
-            GameEvent.ShuffleWarning -> ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD to 250
-            GameEvent.Shuffled -> ToneGenerator.TONE_CDMA_ALERT_NETWORK_LITE to 200
             GameEvent.GameOver -> ToneGenerator.TONE_CDMA_ABBR_ALERT to 600
         }
         try {

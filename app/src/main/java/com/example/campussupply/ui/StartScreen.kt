@@ -31,19 +31,21 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campussupply.R
 import com.example.campussupply.game.Category
+import com.example.campussupply.game.Difficulty
 
 @Composable
 fun StartScreen(
     topScores: List<Int>,
-    soundOn: Boolean,
+    difficulty: Difficulty,
     onStart: () -> Unit,
-    onToggleSound: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -65,14 +67,14 @@ fun StartScreen(
         ) { GameIcon(R.drawable.ic_ui_school, Color.White, 56.dp) }
         Spacer(Modifier.height(12.dp))
         Text(
-            "校園分類大作戰",
+            stringResource(R.string.app_name),
             fontSize = 34.sp,
             fontWeight = FontWeight.ExtraBold,
             color = Ink,
             textAlign = TextAlign.Center,
         )
         Text(
-            "Campus Supply Line",
+            stringResource(R.string.start_subtitle),
             fontSize = 14.sp,
             color = Ink.copy(alpha = 0.6f),
         )
@@ -100,31 +102,30 @@ fun StartScreen(
         ) {
             GameIcon(R.drawable.ic_ui_play, Color.White, 30.dp)
             Spacer(Modifier.width(6.dp))
-            Text("開始遊戲", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.start_play), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
-        TextButton(onClick = onToggleSound) {
-            GameIcon(if (soundOn) R.drawable.ic_ui_volume_on else R.drawable.ic_ui_volume_off, Ink, 20.dp)
+        TextButton(onClick = onSettings) {
+            GameIcon(R.drawable.ic_ui_settings, Ink, 20.dp)
             Spacer(Modifier.width(6.dp))
-            Text(if (soundOn) "音效:開" else "音效:關", color = Ink)
+            Text(stringResource(R.string.start_settings), color = Ink)
         }
 
         Spacer(Modifier.height(8.dp))
         InfoCard(
-            title = "玩法",
+            title = stringResource(R.string.howto_title),
             lines = listOf(
-                R.drawable.ic_ui_package to "物品從輸送帶落下,點下方的地點,把最靠近底線的那一件送到正確的地方。",
-                R.drawable.ic_ui_heart to "分錯或讓物品掉過底線,都會扣 1 條命(共 3 條)。",
-                R.drawable.ic_ui_fire to "連續分對會累積連擊,分數倍率最高 ×5。",
-                R.drawable.ic_skill_freeze to "每分對 6 件可獲得技能:凍結時間、清場。",
-                R.drawable.ic_ui_campaign to "第 2 關起,教室會突然異動——地點順序會洗牌,要看清楚再點!",
+                R.drawable.ic_ui_package to stringResource(R.string.howto_sort),
+                R.drawable.ic_ui_heart to stringResource(R.string.howto_lives),
+                R.drawable.ic_ui_fire to stringResource(R.string.howto_combo),
+                R.drawable.ic_skill_freeze to stringResource(R.string.howto_skills),
             ),
         )
         Spacer(Modifier.height(12.dp))
         InfoCard(
-            title = "本機排行榜",
+            title = stringResource(R.string.leaderboard_title, stringResource(difficulty.labelRes())),
             titleIcon = R.drawable.ic_ui_trophy,
-            lines = if (topScores.isEmpty()) listOf(null to "還沒有紀錄,來當第一名吧!")
-            else topScores.mapIndexed { i, s -> null to "${i + 1}.  $s 分" },
+            lines = if (topScores.isEmpty()) listOf(null to stringResource(R.string.leaderboard_empty))
+            else topScores.mapIndexed { i, s -> null to stringResource(R.string.leaderboard_row, i + 1, s) },
         )
         Spacer(Modifier.height(24.dp))
     }

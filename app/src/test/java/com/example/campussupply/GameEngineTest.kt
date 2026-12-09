@@ -1,6 +1,7 @@
 package com.example.campussupply
 
 import com.example.campussupply.game.Category
+import com.example.campussupply.game.Difficulty
 import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameEvent
 import com.example.campussupply.game.Phase
@@ -206,30 +207,34 @@ class GameEngineTest {
     }
 
     @Test
-    fun `classroom shuffle reorders bins from level 2`() {
+    fun `bins never change order while playing, they are only added`() {
         val e = engine()
+        var seen = e.snapshot().bins
         var guard = 0
-        while (e.snapshot().level < 2 && guard++ < 10_000) {
-            if (e.snapshot().items.isNotEmpty()) e.sort(e.correctSlot()) else e.update(0.05f)
-        }
-        var warned = false
-        var shuffled = false
-        var before = e.snapshot().bins
-        guard = 0
-        while (!shuffled && guard++ < 10_000) {
-            // 記下這個 tick 之前的箱子順序(等待期間可能升級而多開箱子,所以不能用更早的快照)。
-            before = e.snapshot().bins
-            val events = e.update(0.05f)
-            if (GameEvent.ShuffleWarning in events) warned = true
-            if (GameEvent.Shuffled in events) shuffled = true
-            if (shuffled || e.snapshot().phase == Phase.GameOver) break
-            // 持續正確分類,讓玩家保持存活。
+        while (guard++ < 20_000 && e.snapshot().phase == Phase.Playing) {
+            e.update(0.05f)
             if (e.snapshot().items.isNotEmpty()) e.sort(e.correctSlot())
+            val now = e.snapshot().bins
+            assertEquals(seen, now.take(seen.size))
+            seen = now
         }
-        assertTrue(warned)
-        assertTrue(shuffled)
-        assertEquals(before.toSet(), e.snapshot().bins.toSet())
-        assertNotEquals(before, e.snapshot().bins)
+        assertEquals(Category.entries.size, seen.size)
+    }
+
+    @Test
+    fun `harder difficulty moves the belt faster`() {
+        fun frontYAfterHalfSecond(difficulty: Difficulty): Float {
+            val e = engine()
+            e.difficulty = difficulty
+            e.waitForItem()
+            e.update(0.5f)
+            return e.snapshot().items.maxOf { it.y }
+        }
+        val easy = frontYAfterHalfSecond(Difficulty.EASY)
+        val normal = frontYAfterHalfSecond(Difficulty.NORMAL)
+        val hard = frontYAfterHalfSecond(Difficulty.HARD)
+        assertTrue(easy < normal)
+        assertTrue(normal < hard)
     }
 
     @Test
