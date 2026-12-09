@@ -18,9 +18,9 @@ import com.example.campussupply.ui.CampusTheme
 import com.example.campussupply.ui.GameLoop
 import com.example.campussupply.ui.GameOverScreen
 import com.example.campussupply.ui.Localized
-import com.example.campussupply.ui.PlayScreen
 import com.example.campussupply.ui.SettingsScreen
 import com.example.campussupply.ui.StartScreen
+import com.example.campussupply.ui.play.PlayScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,7 +69,7 @@ fun GameOverScreen(
             contentAlignment = Alignment.Center,
         ) { GameIcon(R.drawable.ic_ui_package, Color.White, 52.dp) }
         Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.over_title), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+        Text(stringResource(R.string.over_title), modifier = Modifier.semantics { heading() }, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
         Spacer(Modifier.height(8.dp))
 
         if (state.newRecord) {

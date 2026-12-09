@@ -59,6 +59,26 @@ fun Skill.iconRes(): Int = when (this) {
 /* 顯示用的文字也放在 UI 層(strings.xml),game/ 只放規則,不碰語言。 */
 
 @StringRes
+fun ItemType.labelRes(): Int = when (this) {
+    ItemType.BOOK -> R.string.item_book
+    ItemType.NOTES -> R.string.item_notes
+    ItemType.PENCIL -> R.string.item_pencil
+    ItemType.TEXTBOOK -> R.string.item_textbook
+    ItemType.NOODLES -> R.string.item_noodles
+    ItemType.RICE_BOWL -> R.string.item_rice_bowl
+    ItemType.BURGER -> R.string.item_burger
+    ItemType.APPLE -> R.string.item_apple
+    ItemType.SOCCER -> R.string.item_soccer
+    ItemType.MUSIC -> R.string.item_music
+    ItemType.BASKETBALL -> R.string.item_basketball
+    ItemType.PALETTE -> R.string.item_palette
+    ItemType.BED -> R.string.item_bed
+    ItemType.SHIRT -> R.string.item_shirt
+    ItemType.LAUNDRY -> R.string.item_laundry
+    ItemType.TOY -> R.string.item_toy
+}
+
+@StringRes
 fun Category.labelRes(): Int = when (this) {
     Category.LIBRARY -> R.string.cat_library
     Category.CAFETERIA -> R.string.cat_cafeteria
@@ -94,16 +114,18 @@ private val ItemAccents = listOf(
 
 fun ItemType.accent(): Color = ItemAccents[(ordinal * 3 + ordinal / 4) % ItemAccents.size]
 
+/** 圖示。純裝飾時 [contentDescription] 留空,讓 TalkBack 略過;單獨出現、有功能的圖示(例如按鈕)要提供說明。 */
 @Composable
 fun GameIcon(
     @DrawableRes res: Int,
     tint: Color,
     size: Dp = 24.dp,
     modifier: Modifier = Modifier,
+    contentDescription: String? = null,
 ) {
     Icon(
         painter = painterResource(res),
-        contentDescription = null,
+        contentDescription = contentDescription,
         tint = tint,
         modifier = modifier.size(size),
     )

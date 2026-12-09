@@ -32,8 +32,9 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Unit tests, lint and debug build
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --stacktrace
+      # assembleRelease 會跑 R8 縮小與 release 的 lint 檢查,提早發現混淆造成的問題。
+      - name: Unit tests, lint, debug build and release build
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --stacktrace
 
       - name: Upload test and lint reports
         if: always()

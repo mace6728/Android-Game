@@ -1,4 +1,4 @@
-package com.example.campussupply.ui
+package com.example.campussupply.ui.play
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -35,6 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campussupply.R
 import com.example.campussupply.game.SortEffect
+import com.example.campussupply.ui.Danger
+import com.example.campussupply.ui.Dimens
+import com.example.campussupply.ui.GameIcon
+import com.example.campussupply.ui.Gold
+import com.example.campussupply.ui.Success
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -85,7 +90,7 @@ internal fun shakeOffset(progress: Float, amplitudePx: Float, cycles: Int = 5): 
 internal fun FlyingSort(entry: FlyingSortEntry, onDone: () -> Unit) {
     val fx = entry.fx
     val density = LocalDensity.current
-    val itemPx = with(density) { ItemSize.toPx() }
+    val itemPx = with(density) { Dimens.ItemSize.toPx() }
     val arcPx = with(density) { 36.dp.toPx() }
     val fallPx = with(density) { 120.dp.toPx() }
     val driftPx = with(density) { 70.dp.toPx() }
