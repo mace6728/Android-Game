@@ -17,14 +17,17 @@
 
     <!-- 主選單 -->
     <string name="start_subtitle">Campus Supply Line</string>
-    <string name="start_play">開始遊戲</string>
+    <string name="start_campaign">關卡模式</string>
+    <string name="start_endless">無盡模式</string>
+    <string name="start_stars_total">已獲得 %1$d / %2$d 顆星</string>
     <string name="start_settings">設定</string>
     <string name="howto_title">玩法</string>
     <string name="howto_sort">物品從輸送帶落下,點下方的地點,把最靠近底線的那一件送到正確的地方。</string>
-    <string name="howto_lives">分錯或讓物品掉過底線,都會扣 1 條命(共 3 條)。</string>
+    <string name="howto_campaign">關卡模式共 %1$d 關,每關有不同的目標與規則,過關拿星星並解鎖下一關。</string>
+    <string name="howto_lives">分錯或讓物品掉過底線,都會扣 1 條命(多數關卡 3 條)。</string>
     <string name="howto_combo">連續分對會累積連擊,分數倍率最高 ×5。</string>
     <string name="howto_skills">每分對 6 件可獲得技能:凍結時間、清場。</string>
-    <string name="leaderboard_title">本機排行榜(%1$s)</string>
+    <string name="leaderboard_title">無盡模式排行榜(%1$s)</string>
     <string name="leaderboard_empty">還沒有紀錄,來當第一名吧!</string>
     <string name="leaderboard_row">%1$d.  %2$d 分</string>
 
@@ -69,9 +72,63 @@
     <string name="settings_difficulty">難度</string>
     <string name="settings_difficulty_desc">影響輸送帶速度與物品出現頻率,每個難度有各自的排行榜</string>
     <string name="settings_language_desc">立即切換介面語言</string>
-    <string name="settings_clear_scores">清除排行榜</string>
-    <string name="settings_clear_scores_desc">刪除所有難度的最高分紀錄</string>
-    <string name="settings_clear_confirm">確定要清除所有難度的排行榜嗎?這個動作無法復原。</string>
+    <string name="settings_clear_scores">清除紀錄</string>
+    <string name="settings_clear_scores_desc">刪除所有難度的排行榜與關卡星數</string>
+    <string name="settings_clear_confirm">確定要清除所有排行榜與關卡進度嗎?這個動作無法復原。</string>
     <string name="settings_clear_yes">清除</string>
     <string name="settings_cancel">取消</string>
+
+    <!-- 關卡模式 -->
+    <string name="select_title">選擇關卡</string>
+    <string name="select_locked">先通過上一關</string>
+    <string name="goal_label">目標</string>
+    <string name="goal_sort">分對 %1$d 件</string>
+    <string name="goal_survive">撐過 %1$d 秒</string>
+    <string name="goal_combo">連續分對 %1$d 件</string>
+    <string name="goal_score">拿到 %1$d 分</string>
+    <string name="hud_goal_progress">%1$s(%2$d / %3$d)</string>
+    <string name="intro_rules">本關規則</string>
+    <string name="intro_start">開始</string>
+    <string name="rule_lives_one">只有 1 條命,一個失誤就失敗</string>
+    <string name="rule_shuffle">每分對 %1$d 件,箱子就會換位置</string>
+    <string name="rule_fog">大霧:上方的物品看不清楚</string>
+    <string name="rule_redirect">%1$s的物品要改送%2$s</string>
+    <string name="rule_redirect_short">%1$s → %2$s</string>
+    <string name="banner_shuffled">箱子換位置了!</string>
+    <string name="result_clear_title">過關!</string>
+    <string name="result_fail_title">任務失敗</string>
+    <string name="result_all_clear">全部關卡通關,畢業快樂!</string>
+    <string name="result_stat_score">得分</string>
+    <string name="result_next">下一關</string>
+    <string name="result_retry">再玩一次</string>
+    <string name="result_to_select">回選關</string>
+
+    <string-array name="level_titles">
+        <item>新生報到</item>
+        <item>社團博覽會</item>
+        <item>宿舍大搬家</item>
+        <item>全員到齊</item>
+        <item>圖書館閉館</item>
+        <item>期中考週</item>
+        <item>完美送達</item>
+        <item>箱子大風吹</item>
+        <item>大霧來襲</item>
+        <item>反過來想</item>
+        <item>校慶衝刺</item>
+        <item>畢業典禮</item>
+    </string-array>
+    <string-array name="level_stories">
+        <item>從圖書館和餐廳開始,先熟悉怎麼送。</item>
+        <item>社團博覽會開張,多了一個地點。</item>
+        <item>這次沒有圖書館,換宿舍加入。</item>
+        <item>四個地點到齊,連續分對才算數。</item>
+        <item>圖書館整修中,書本和文具暫時改送宿舍。</item>
+        <item>考試前一週,包裹瘋狂湧入,撐過去!</item>
+        <item>只有 1 條命,一個失誤就得重來。</item>
+        <item>箱子會自己換位置,別憑記憶亂按。</item>
+        <item>起大霧了,遠處的東西要靠近才看得清。</item>
+        <item>餐廳的東西送社團,圖書館的東西送宿舍。</item>
+        <item>校慶人潮洶湧,靠連擊倍率衝高分。</item>
+        <item>最後一關:又快、箱子又會換位置,撐滿一分鐘。</item>
+    </string-array>
 </resources>

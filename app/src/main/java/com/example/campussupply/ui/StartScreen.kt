@@ -21,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,14 +38,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campussupply.R
+import com.example.campussupply.game.CampaignProgress
 import com.example.campussupply.game.Category
 import com.example.campussupply.game.Difficulty
+import com.example.campussupply.game.Levels
 
 @Composable
 fun StartScreen(
     topScores: List<Int>,
     difficulty: Difficulty,
-    onStart: () -> Unit,
+    progress: CampaignProgress,
+    onCampaign: () -> Unit,
+    onEndless: () -> Unit,
     onSettings: () -> Unit,
 ) {
     Column(
@@ -93,7 +98,7 @@ fun StartScreen(
         Spacer(Modifier.height(20.dp))
 
         Button(
-            onClick = onStart,
+            onClick = onCampaign,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(60.dp),
@@ -102,7 +107,28 @@ fun StartScreen(
         ) {
             GameIcon(R.drawable.ic_ui_play, Color.White, 30.dp)
             Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.start_play), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.start_campaign), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            GameIcon(R.drawable.ic_ui_star, Gold, 18.dp)
+            Text(
+                stringResource(R.string.start_stars_total, progress.totalStars, progress.maxStars),
+                fontSize = 13.sp,
+                color = Ink.copy(alpha = 0.7f),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onEndless,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(26.dp),
+        ) {
+            GameIcon(R.drawable.ic_ui_fire, Ink, 22.dp)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.start_endless), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
         }
         TextButton(onClick = onSettings) {
             GameIcon(R.drawable.ic_ui_settings, Ink, 20.dp)
@@ -115,6 +141,7 @@ fun StartScreen(
             title = stringResource(R.string.howto_title),
             lines = listOf(
                 R.drawable.ic_ui_package to stringResource(R.string.howto_sort),
+                R.drawable.ic_ui_star to stringResource(R.string.howto_campaign, Levels.count),
                 R.drawable.ic_ui_heart to stringResource(R.string.howto_lives),
                 R.drawable.ic_ui_fire to stringResource(R.string.howto_combo),
                 R.drawable.ic_skill_freeze to stringResource(R.string.howto_skills),

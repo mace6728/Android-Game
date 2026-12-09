@@ -81,6 +81,7 @@ import com.example.campussupply.game.Category
 import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameEvent
 import com.example.campussupply.game.GameState
+import com.example.campussupply.game.LevelDef
 import com.example.campussupply.game.Phase
 import com.example.campussupply.game.Skill
 import com.example.campussupply.game.SortEffect
@@ -112,6 +113,9 @@ fun PlayScreen(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onMenu: () -> Unit,
+    onBegin: () -> Unit = {},
+    /** 關卡開場畫面的「返回」,回到選關。 */
+    onLeaveLevel: () -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(events, settings.vibrationOn) {
@@ -169,6 +173,74 @@ fun PlayScreen(
             }
         }
         if (state.phase == Phase.Paused) PauseOverlay(onResume, onMenu)
+        val def = state.levelDef
+        if (state.phase == Phase.Ready && def != null) LevelIntroOverlay(def, onBegin, onLeaveLevel)
+    }
+}
+
+/** 關卡開場:顯示關卡名稱、目標與這一關特別的規則,按下開始才開始掉東西。 */
+@Composable
+private fun LevelIntroOverlay(def: LevelDef, onStart: () -> Unit, onBack: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.6f))
+            .clickable(enabled = false) {},
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(24.dp)
+                .shadow(12.dp, RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(24.dp))
+                .background(Cream)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(stringResource(R.string.hud_level, def.number), fontSize = 15.sp, color = Ink.copy(alpha = 0.6f))
+            Text(def.title(), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = def.color(), textAlign = TextAlign.Center)
+            Text(def.story(), fontSize = 15.sp, color = Ink.copy(alpha = 0.8f), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                GameIcon(R.drawable.ic_ui_star, Gold, 22.dp)
+                Text(
+                    stringResource(R.string.goal_label) + ":" + def.goal.text(),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink,
+                )
+            }
+            val rules = def.ruleLines()
+            if (rules.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.intro_rules), fontSize = 13.sp, color = Ink.copy(alpha = 0.6f))
+                    rules.forEach {
+                        Text(it, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Danger, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = onStart,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(28.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = def.color()),
+            ) {
+                GameIcon(R.drawable.ic_ui_play, Color.White, 28.dp)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.intro_start), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+            OutlinedButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
+                shape = RoundedCornerShape(22.dp),
+            ) { Text(stringResource(R.string.result_to_select), color = Ink) }
+        }
     }
 }
 
@@ -182,12 +254,15 @@ private fun Hud(state: GameState, bestScore: Int, onPause: () -> Unit) {
         ) {
             Column {
                 Text("${state.score}", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
-                Text(stringResource(R.string.hud_best, maxOf(bestScore, state.score)), fontSize = 12.sp, color = Ink.copy(alpha = 0.6f))
+                // 無盡模式顯示最高分;關卡模式的目標顯示在下方的進度條。
+                if (state.levelDef == null) {
+                    Text(stringResource(R.string.hud_best, maxOf(bestScore, state.score)), fontSize = 12.sp, color = Ink.copy(alpha = 0.6f))
+                }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.hud_level, state.level), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    repeat(GameEngine.START_LIVES) { i ->
+                    repeat(state.maxLives) { i ->
                         GameIcon(
                             R.drawable.ic_ui_heart,
                             tint = if (i < state.lives) Danger else Ink.copy(alpha = 0.18f),
@@ -207,6 +282,7 @@ private fun Hud(state: GameState, bestScore: Int, onPause: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { GameIcon(R.drawable.ic_ui_pause, Ink, 24.dp) }
         }
+        state.levelDef?.let { GoalBar(it, state) }
         // 連擊與倍率
         val comboColor = if (state.multiplier >= 3) Danger else Category.CAFETERIA.color()
         Row(
@@ -223,6 +299,57 @@ private fun Hud(state: GameState, bestScore: Int, onPause: () -> Unit) {
                     color = comboColor,
                 )
             }
+        }
+    }
+}
+
+/** 關卡模式 HUD:目標文字、進度條,以及改道規則的提醒(玩的過程中要一直看得到)。 */
+@Composable
+private fun GoalBar(def: LevelDef, state: GameState) {
+    val target = def.goal.target
+    val progress = minOf(def.goal.progress(state), target)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                stringResource(R.string.hud_goal_progress, def.goal.text(), progress, target),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = Ink,
+            )
+            if (def.redirects.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    def.redirects.forEach { (from, to) ->
+                        Text(
+                            stringResource(R.string.rule_redirect_short, stringResource(from.labelRes()), stringResource(to.labelRes())),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier
+                                .background(Danger, RoundedCornerShape(50))
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Ink.copy(alpha = 0.12f)),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth(if (target == 0) 0f else progress.toFloat() / target)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(def.color()),
+            )
         }
     }
 }
@@ -286,6 +413,8 @@ private fun Belt(state: GameState, modifier: Modifier) {
             ItemCard(
                 item = item,
                 isFront = isFront,
+                // 大霧:離開頂端一小段之前,只看得到一個問號。
+                fogged = state.levelDef?.fog == true && item.y < FOG_CLEAR_Y,
                 // 容器是 TopCenter 對齊(給提示橫幅用),物品要明確靠左上再用 offset 定位,否則會多偏移半個寬度。
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -296,6 +425,7 @@ private fun Belt(state: GameState, modifier: Modifier) {
         // 提示橫幅
         val banner = when {
             state.isFrozen -> Banner(R.drawable.ic_skill_freeze, stringResource(R.string.banner_frozen, state.freezeLeft), Ice)
+            state.noticeLeft > 0f -> Banner(R.drawable.ic_ui_shake, stringResource(R.string.banner_shuffled), Danger)
             else -> null
         }
         if (banner != null) {
@@ -326,6 +456,8 @@ internal fun ItemCard(
     modifier: Modifier,
     animatePulse: Boolean = true,
     frontBorder: Color = Gold,
+    /** 大霧關卡:遠處的物品只顯示問號。 */
+    fogged: Boolean = false,
 ) {
     val shape = RoundedCornerShape(16.dp)
     val tilt = ((item.id * 37) % 13 - 6).toFloat() // -6°..+6°,每件固定,看起來像隨手放上去的
@@ -344,13 +476,20 @@ internal fun ItemCard(
             .then(if (isFront) Modifier.border(3.dp, frontBorder, shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        GameIcon(
-            item.type.iconRes(),
-            tint = item.type.accent().copy(alpha = if (isFront) 1f else 0.85f),
-            size = 38.dp,
-        )
+        if (fogged) {
+            Text("?", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Ink.copy(alpha = 0.35f))
+        } else {
+            GameIcon(
+                item.type.iconRes(),
+                tint = item.type.accent().copy(alpha = if (isFront) 1f else 0.85f),
+                size = 38.dp,
+            )
+        }
     }
 }
+
+/** 大霧關卡中,物品要掉到這個位置(0 = 頂端,1 = 底線)以下才看得清楚。 */
+private const val FOG_CLEAR_Y = 0.32f
 
 @Composable
 private fun rememberPulse(): Float {
