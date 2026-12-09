@@ -37,11 +37,12 @@ Kotlin + Jetpack Compose 期末作業。致敬 Whitehouse Arcade 上的 **Supply
 ```
 app/src/main/java/com/example/campussupply/
 ├── MainActivity.kt        進入點,依畫面狀態切換 Screen,並套用語言設定
-├── GameViewModel.kt       遊戲迴圈(~60 FPS)、畫面狀態、音效與排行榜串接
+├── GameViewModel.kt       遊戲迴圈(~60 FPS)、畫面狀態;儲存、音效、時鐘都由建構子注入(正式組裝見 factory)
 ├── game/
 │   ├── Models.kt          Category / ItemType / Difficulty / BeltItem / GameState
 │   └── GameEngine.kt      所有遊戲規則(純 Kotlin,不依賴 Android,可單元測試)
 ├── data/
+│   ├── Stores.kt          ScoreStore / SettingsStore / SoundEffects 介面(ViewModel 只依賴這些)
 │   ├── ScoreRepository.kt 各難度前 5 名高分
 │   ├── SettingsRepository.kt  GameSettings(音效、震動、難度、語言…)的存取
 │   └── SoundPlayer.kt     ToneGenerator 音效
@@ -52,7 +53,9 @@ app/src/main/java/com/example/campussupply/
     └── Icons.kt           物品 / 地點 / 技能 → 圖示資源的對應表
 app/src/main/res/drawable/ic_*.xml   40 個向量圖示(Material Symbols)
 app/src/main/res/values/strings.xml, values-en/strings.xml   所有介面文字(中文 / 英文)
-app/src/test/.../GameEngineTest.kt   16 個規則單元測試
+app/src/test/                        46 個單元測試:GameEngineTest(規則)、GameViewModelTest(迴圈、排行榜、設定)、
+                                     ScoreRepositoryTest / SettingsRepositoryTest;Fakes.kt 是假的儲存與音效
+.github/workflows/ci.yml             每次 push / PR 自動跑單元測試、lint、組建 debug APK
 ```
 
 設計重點:**規則(GameEngine)與畫面(Compose)分離**。ViewModel 每個 frame 呼叫 `engine.update(dt)`,

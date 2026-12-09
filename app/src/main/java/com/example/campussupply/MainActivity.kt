@@ -1,5 +1,6 @@
 package com.example.campussupply
 
+import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -7,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,7 +32,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun CampusApp(vm: GameViewModel = viewModel()) {
+fun CampusApp(
+    vm: GameViewModel = viewModel(
+        factory = GameViewModel.factory(LocalContext.current.applicationContext as Application),
+    ),
+) {
     val screen by vm.screen.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val topScores by vm.topScores.collectAsStateWithLifecycle()
