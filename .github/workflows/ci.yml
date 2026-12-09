@@ -4,10 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
-# 同一個分支有新的提交時,取消還在跑的舊 run。
+# 同一個分支/PR 有新的 push 時,取消還在跑的舊 run
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -15,6 +16,7 @@ permissions:
 
 jobs:
   build:
+    name: Unit tests & debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -25,28 +27,20 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # 含 Gradle 依賴與 wrapper 快取;只在 main 分支寫入快取。
+      # 負責 Gradle 與依賴快取(只有 main 會寫入快取,PR 只讀)
       - uses: gradle/actions/setup-gradle@v4
 
-      # git 在 Windows 上建立的 gradlew 可能沒有執行權限。
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+      # assembleRelease 會跑 R8 縮小與 release 的 lint 檢查,提早發現混淆造成的問題(沒有簽章 secrets 時產出未簽章的 APK)。
+      - name: Unit tests + assemble debug and release
+        run: ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
 
-      # assembleRelease 會跑 R8 縮小與 release 的 lint 檢查,提早發現混淆造成的問題。
-      - name: Unit tests, lint, debug build and release build
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --stacktrace
-
-      - name: Upload test and lint reports
+      - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reports
-          path: |
-            app/build/reports/tests/
-            app/build/reports/lint-results-debug.html
-            app/build/test-results/
+          name: unit-test-reports
+          path: app/build/reports/tests/
           if-no-files-found: ignore
-          retention-days: 14
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -54,3 +48,28 @@ jobs:
           name: app-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
+
+  lint:
+    name: Android lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Lint
+        run: ./gradlew lintDebug --stacktrace
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore

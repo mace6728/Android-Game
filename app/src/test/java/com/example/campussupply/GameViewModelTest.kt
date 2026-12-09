@@ -3,6 +3,7 @@ package com.example.campussupply
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import com.example.campussupply.data.AnalyticsEvent
 import com.example.campussupply.data.GameSettings
 import com.example.campussupply.game.Difficulty
 import com.example.campussupply.game.GameEngine
@@ -27,11 +28,13 @@ class GameViewModelTest {
     private var scores = FakeScoreStore()
     private var settingsStore = FakeSettingsStore()
     private val sound = FakeSound()
+    private val analytics = FakeAnalytics()
 
     private fun viewModel() = GameViewModel(
         scores = scores,
         settingsStore = settingsStore,
         sound = sound,
+        analytics = analytics,
         engine = GameEngine(Random(42)),
     )
 
@@ -295,6 +298,83 @@ class GameViewModelTest {
 
         assertEquals(1, scores.clearCount)
         assertEquals(emptyList<Int>(), vm.topScores.value)
+    }
+
+    // ---- 玩家行為分析 ----
+
+    @Test
+    fun `the menu sets user properties from the saved settings`() {
+        settingsStore = FakeSettingsStore(GameSettings(difficulty = Difficulty.HARD))
+        viewModel()
+
+        assertEquals("hard", analytics.userProperties["difficulty"])
+    }
+
+    @Test
+    fun `starting and abandoning a game are logged but leaving from game over is not an abandon`() {
+        val vm = viewModel()
+        vm.startGame()
+        vm.run(1f)
+        vm.backToMenu()
+
+        assertEquals(1, analytics.named(AnalyticsEvent.GAME_START).size)
+        val abandon = analytics.named(AnalyticsEvent.GAME_ABANDON).single()
+        assertTrue((abandon.params["play_seconds"] as Int) >= 0)
+
+        vm.startGame()
+        repeat(3) {
+            vm.awaitItem()
+            vm.sort(vm.slotForFrontItem(correct = false))
+        }
+        assertEquals(Screen.GameOver, vm.screen.value)
+        vm.backToMenu()
+
+        assertEquals(1, analytics.named(AnalyticsEvent.GAME_ABANDON).size)
+    }
+
+    @Test
+    fun `pausing is logged with its reason and only while actually playing`() {
+        val vm = viewModel()
+        vm.startGame()
+        vm.pause()
+        vm.pauseFromBackground() // 已經暫停,不該再記一次
+
+        val pauses = analytics.named(AnalyticsEvent.PAUSE)
+        assertEquals(1, pauses.size)
+        assertEquals("user", pauses.single().params["reason"])
+
+        vm.resume()
+        vm.pauseFromBackground()
+        assertEquals("background", analytics.named(AnalyticsEvent.PAUSE).last().params["reason"])
+    }
+
+    @Test
+    fun `game over logs how the player died and the most confusing item`() {
+        val vm = viewModel()
+        vm.startGame()
+        repeat(3) {
+            vm.awaitItem()
+            vm.sort(vm.slotForFrontItem(correct = false))
+        }
+
+        val over = analytics.named(AnalyticsEvent.GAME_OVER).single()
+        assertEquals("wrong", over.params["death_cause"])
+        assertEquals(3, over.params["wrong"])
+        assertTrue(over.params.containsKey("top_wrong_item"))
+        assertEquals("normal", over.params["difficulty"])
+    }
+
+    @Test
+    fun `settings changes are logged only for the values that changed`() {
+        val vm = viewModel()
+        vm.updateSettings { it.copy(soundOn = false) }
+
+        val change = analytics.named(AnalyticsEvent.SETTING_CHANGED).single()
+        assertEquals("sound", change.params["setting"])
+        assertEquals("false", change.params["value"])
+
+        vm.updateSettings { it } // 沒有任何改變
+        assertEquals(1, analytics.named(AnalyticsEvent.SETTING_CHANGED).size)
     }
 
     // ---- 生命週期 ----

@@ -1,6 +1,7 @@
 package com.example.campussupply
 
 import android.content.SharedPreferences
+import com.example.campussupply.data.Analytics
 import com.example.campussupply.data.GameSettings
 import com.example.campussupply.data.ScoreStore
 import com.example.campussupply.data.SettingsStore
@@ -117,4 +118,22 @@ class FakeSound : SoundEffects {
     override fun release() {
         released = true
     }
+}
+
+/** 記下所有送出的分析事件,讓測試確認「該記的有記、不該記的沒記」。 */
+class FakeAnalytics : Analytics {
+    data class Logged(val event: String, val params: Map<String, Any>)
+
+    val events = mutableListOf<Logged>()
+    val userProperties = mutableMapOf<String, String?>()
+
+    override fun log(event: String, params: Map<String, Any>) {
+        events += Logged(event, params)
+    }
+
+    override fun setUserProperty(name: String, value: String?) {
+        userProperties[name] = value
+    }
+
+    fun named(event: String) = events.filter { it.event == event }
 }

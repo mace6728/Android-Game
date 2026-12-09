@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,6 +48,7 @@ import com.example.campussupply.R
 import com.example.campussupply.game.BeltItem
 import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameState
+import com.example.campussupply.game.LevelTheme
 import com.example.campussupply.game.SortResult
 import com.example.campussupply.ui.BeltBackdrop
 import com.example.campussupply.ui.BeltGray
@@ -57,6 +60,8 @@ import com.example.campussupply.ui.Gold
 import com.example.campussupply.ui.Ice
 import com.example.campussupply.ui.Success
 import com.example.campussupply.ui.accent
+import com.example.campussupply.ui.bannerRes
+import com.example.campussupply.ui.color
 import com.example.campussupply.ui.iconRes
 import com.example.campussupply.ui.labelRes
 import kotlin.math.roundToInt
@@ -132,6 +137,15 @@ internal fun Belt(state: GameState, modifier: Modifier) {
                 SortResult.None -> Unit
             }
             if (state.isFrozen) drawRect(Ice.copy(alpha = 0.35f))
+            // 主題關把輸送帶染一層淡淡的顏色,一眼看出這關不一樣。
+            if (state.theme != LevelTheme.NORMAL) {
+                drawRoundRect(
+                    color = state.theme.color().copy(alpha = 0.12f),
+                    topLeft = Offset(beltLeft, 0f),
+                    size = Size(beltW, size.height),
+                    cornerRadius = CornerRadius(12f, 12f),
+                )
+            }
         }
 
         state.items.forEach { item ->
@@ -146,18 +160,33 @@ internal fun Belt(state: GameState, modifier: Modifier) {
             )
         }
 
-        // 提示橫幅
-        if (state.isFrozen) {
-            Banner(R.drawable.ic_skill_freeze, stringResource(R.string.banner_frozen, state.freezeLeft), Ice)
+        // 提示橫幅:剛進入主題關、以及凍結中,可以同時顯示。
+        val banners = buildList {
+            if (state.themeBanner > 0f) {
+                add(BannerSpec(state.theme.iconRes(), stringResource(state.theme.bannerRes()), state.theme.color()))
+            }
+            if (state.isFrozen) {
+                add(BannerSpec(R.drawable.ic_skill_freeze, stringResource(R.string.banner_frozen, state.freezeLeft), Ice))
+            }
+        }
+        if (banners.isNotEmpty()) {
+            Column(
+                modifier = Modifier.padding(top = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                banners.forEach { Banner(it.icon, it.text, it.color) }
+            }
         }
     }
 }
+
+private class BannerSpec(val icon: Int, val text: String, val color: Color)
 
 @Composable
 private fun Banner(icon: Int, text: String, color: Color) {
     Row(
         modifier = Modifier
-            .padding(top = 10.dp)
             .shadow(4.dp, RoundedCornerShape(50))
             .clip(RoundedCornerShape(50))
             .background(color)
@@ -182,6 +211,21 @@ internal fun ItemCard(
     val shape = RoundedCornerShape(Dimens.CardRadius)
     val tilt = ((item.id * 37) % 13 - 6).toFloat() // -6°..+6°,每件固定,看起來像隨手放上去的
     val scale = if (isFront && animatePulse) rememberPulse() else 1f
+    // 特殊物品一眼就要認得出來:炸彈是深色卡片加紅框(不管在不在最前面),金色物品是金色漸層加星星徽章。
+    val background = when {
+        item.isBomb -> Brush.verticalGradient(listOf(Color(0xFF3A3D52), Color(0xFF22243A)))
+        item.golden -> Brush.verticalGradient(listOf(Color(0xFFFFEFB0), Color(0xFFFFC93D)))
+        else -> Brush.verticalGradient(listOf(Color.White, Color.White))
+    }
+    val border = when {
+        item.isBomb -> Danger
+        isFront -> frontBorder
+        else -> null
+    }
+    val iconTint = when {
+        item.isBomb -> Color(0xFFFF6B6B)
+        else -> item.type.accent().copy(alpha = if (isFront) 1f else 0.85f)
+    }
     Box(
         modifier = modifier
             .size(Dimens.ItemSize)
@@ -192,15 +236,19 @@ internal fun ItemCard(
             }
             .shadow(if (isFront) 10.dp else 4.dp, shape)
             .clip(shape)
-            .background(Color.White)
-            .then(if (isFront) Modifier.border(3.dp, frontBorder, shape) else Modifier),
+            .background(background)
+            .then(if (border != null) Modifier.border(3.dp, border, shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        GameIcon(
-            item.type.iconRes(),
-            tint = item.type.accent().copy(alpha = if (isFront) 1f else 0.85f),
-            size = 38.dp,
-        )
+        GameIcon(item.type.iconRes(), tint = iconTint, size = 38.dp)
+        if (item.golden) {
+            GameIcon(
+                R.drawable.ic_ui_star,
+                tint = Color(0xFFB87800),
+                size = 18.dp,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp),
+            )
+        }
     }
 }
 

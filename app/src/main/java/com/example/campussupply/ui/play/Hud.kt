@@ -30,11 +30,13 @@ import com.example.campussupply.R
 import com.example.campussupply.game.Category
 import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameState
+import com.example.campussupply.game.LevelTheme
 import com.example.campussupply.ui.Danger
 import com.example.campussupply.ui.Dimens
 import com.example.campussupply.ui.GameIcon
 import com.example.campussupply.ui.Ink
 import com.example.campussupply.ui.color
+import com.example.campussupply.ui.labelRes
 
 /** 上方的資訊列:分數與最高分、關卡與剩餘命數、暫停鈕,下面一行是連擊。 */
 @Composable
@@ -55,7 +57,17 @@ internal fun Hud(state: GameState, bestScore: Int, onPause: () -> Unit) {
                 Text(stringResource(R.string.hud_best, best), fontSize = 12.sp, color = Ink.copy(alpha = 0.6f))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(R.string.hud_level, state.level), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
+                val levelText = if (state.theme == LevelTheme.NORMAL) {
+                    stringResource(R.string.hud_level, state.level)
+                } else {
+                    stringResource(R.string.hud_level_theme, state.level, stringResource(state.theme.labelRes()))
+                }
+                Text(
+                    levelText,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (state.theme == LevelTheme.NORMAL) Ink else state.theme.color(),
+                )
                 // 愛心只是圖,對 TalkBack 改成一句「剩下 N 條命」。
                 Row(
                     Modifier.clearAndSetSemantics { contentDescription = livesDescription },

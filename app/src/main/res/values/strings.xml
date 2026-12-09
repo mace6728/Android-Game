@@ -24,6 +24,7 @@
     <string name="howto_lives">分錯或讓物品掉過底線,都會扣 1 條命(共 3 條)。</string>
     <string name="howto_combo">連續分對會累積連擊,分數倍率最高 ×5。</string>
     <string name="howto_skills">每分對 6 件可獲得技能:凍結時間、清場。</string>
+    <string name="howto_special">金色物品分對得 3 倍分數;炸彈不要點,讓它掉過底線就好。每隔一關還有特別的關卡主題。</string>
     <string name="leaderboard_title">本機排行榜(%1$s)</string>
     <string name="leaderboard_empty">還沒有紀錄,來當第一名吧!</string>
     <string name="leaderboard_row">%1$d.  %2$d 分</string>
@@ -32,7 +33,19 @@
     <string name="hud_level">第 %1$d 關</string>
     <string name="hud_best">最高 %1$d</string>
     <string name="hud_combo">連擊 %1$d  ×%2$d</string>
+    <string name="hud_level_theme">第 %1$d 關 · %2$s</string>
     <string name="banner_frozen">時間凍結 %1$.1f 秒</string>
+
+    <!-- 關卡主題 -->
+    <string name="theme_normal">一般關</string>
+    <string name="theme_rush">補給潮</string>
+    <string name="theme_bombs">炸彈警報</string>
+    <string name="theme_gold">黃金時段</string>
+    <string name="theme_focus">雙線快遞</string>
+    <string name="theme_rush_banner">補給潮!物品變得好密</string>
+    <string name="theme_bombs_banner">炸彈警報!別點炸彈,讓它掉過去</string>
+    <string name="theme_gold_banner">黃金時段!金色物品 ×3</string>
+    <string name="theme_focus_banner">雙線快遞!只有兩個地點,但更快</string>
     <string name="skill_button">%1$s ×%2$d</string>
     <string name="pause_title">暫停中</string>
     <string name="pause_resume">繼續</string>
@@ -100,4 +113,5 @@
     <string name="item_shirt">衣服</string>
     <string name="item_laundry">洗衣</string>
     <string name="item_toy">玩具</string>
+    <string name="item_bomb">炸彈</string>
 </resources>

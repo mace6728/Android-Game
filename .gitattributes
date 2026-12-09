@@ -1,0 +1,6 @@
+* text=auto
+# Gradle wrapper 在 Linux CI 上必須是 LF,否則 `/bin/sh^M: bad interpreter`
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.jar binary

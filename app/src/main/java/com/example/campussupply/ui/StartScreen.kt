@@ -121,6 +121,7 @@ fun StartScreen(
                 R.drawable.ic_ui_heart to stringResource(R.string.howto_lives),
                 R.drawable.ic_ui_fire to stringResource(R.string.howto_combo),
                 R.drawable.ic_skill_freeze to stringResource(R.string.howto_skills),
+                R.drawable.ic_item_bomb to stringResource(R.string.howto_special),
             ),
         )
         Spacer(Modifier.height(12.dp))

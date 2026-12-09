@@ -45,7 +45,7 @@ fun CampusApp(
 
     // 離開 App(或鎖屏)時自動暫停,避免物品在背景掉光。
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
-        if (vm.screen.value == Screen.Play) vm.pause()
+        if (vm.screen.value == Screen.Play) vm.pauseFromBackground()
     }
 
     // 只有「正在遊玩」時才推進遊戲;暫停、結束或在其他畫面時迴圈完全停止。

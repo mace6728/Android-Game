@@ -20,6 +20,7 @@
     <string name="howto_lives">A wrong sort, or an item crossing the line, costs 1 life (3 in total).</string>
     <string name="howto_combo">Sort correctly in a row to build a combo. The score multiplier goes up to ×5.</string>
     <string name="howto_skills">Every 6 correct sorts earns a skill: Freeze or Clear.</string>
+    <string name="howto_special">Gold items score triple when sorted right. Never tap a bomb: just let it fall past the line. Every other level has a special theme.</string>
     <string name="leaderboard_title">Leaderboard (%1$s)</string>
     <string name="leaderboard_empty">No records yet. Be the first!</string>
     <string name="leaderboard_row">%1$d.  %2$d pts</string>
@@ -27,7 +28,18 @@
     <string name="hud_level">Level %1$d</string>
     <string name="hud_best">Best %1$d</string>
     <string name="hud_combo">Combo %1$d  ×%2$d</string>
+    <string name="hud_level_theme">Level %1$d · %2$s</string>
     <string name="banner_frozen">Time frozen %1$.1fs</string>
+
+    <string name="theme_normal">Normal</string>
+    <string name="theme_rush">Supply Rush</string>
+    <string name="theme_bombs">Bomb Alert</string>
+    <string name="theme_gold">Golden Hour</string>
+    <string name="theme_focus">Express Run</string>
+    <string name="theme_rush_banner">Supply Rush! Items are packed tight</string>
+    <string name="theme_bombs_banner">Bomb Alert! Don\'t tap bombs, let them fall</string>
+    <string name="theme_gold_banner">Golden Hour! Gold items ×3</string>
+    <string name="theme_focus_banner">Express Run! Only two stops, but faster</string>
     <string name="skill_button">%1$s ×%2$d</string>
     <string name="pause_title">Paused</string>
     <string name="pause_resume">Resume</string>
@@ -93,4 +105,5 @@
     <string name="item_shirt">Shirt</string>
     <string name="item_laundry">Laundry</string>
     <string name="item_toy">Toy</string>
+    <string name="item_bomb">Bomb</string>
 </resources>
