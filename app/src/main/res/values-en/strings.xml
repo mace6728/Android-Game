@@ -79,4 +79,31 @@
     <string name="settings_clear_confirm">Clear the leaderboards for all difficulties? This can\'t be undone.</string>
     <string name="settings_clear_yes">Clear</string>
     <string name="settings_cancel">Cancel</string>
+
+    <!-- Accessibility (read aloud by TalkBack) -->
+    <string name="a11y_pause">Pause</string>
+    <string name="a11y_score">Score %1$d</string>
+    <string name="a11y_lives">%1$d lives left</string>
+    <string name="a11y_belt_front">Front item: %1$s</string>
+    <string name="a11y_belt_empty">The belt is empty</string>
+    <string name="a11y_bin_action">Send the front item here</string>
+
+    <!-- Item names (for accessibility) -->
+    <string name="item_book">Book</string>
+    <string name="item_notes">Notes</string>
+    <string name="item_pencil">Pencil</string>
+    <string name="item_textbook">Textbook</string>
+    <string name="item_noodles">Noodles</string>
+    <string name="item_rice_bowl">Rice bowl</string>
+    <string name="item_burger">Burger</string>
+    <string name="item_apple">Apple</string>
+    <string name="item_soccer">Soccer ball</string>
+    <string name="item_music">Music</string>
+    <string name="item_basketball">Basketball</string>
+    <string name="item_palette">Paint palette</string>
+    <string name="item_bed">Bed</string>
+    <string name="item_shirt">Shirt</string>
+    <string name="item_laundry">Laundry</string>
+    <string name="item_toy">Toy</string>
+    <string name="item_bomb">Bomb</string>
 </resources>

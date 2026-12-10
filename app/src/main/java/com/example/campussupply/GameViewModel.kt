@@ -1,13 +1,20 @@
 package com.example.campussupply
 
 import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.campussupply.data.Analytics
 import com.example.campussupply.data.AnalyticsEvent
 import com.example.campussupply.data.GameSettings
 import com.example.campussupply.data.ScoreRepository
+import com.example.campussupply.data.ScoreStore
 import com.example.campussupply.data.SettingsRepository
+import com.example.campussupply.data.SettingsStore
+import com.example.campussupply.data.SoundEffects
 import com.example.campussupply.data.SoundPlayer
+import com.example.campussupply.data.gamePreferences
 import com.example.campussupply.data.createAnalytics
 import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameEvent
@@ -16,28 +23,34 @@ import com.example.campussupply.game.ItemType
 import com.example.campussupply.game.Phase
 import com.example.campussupply.game.Skill
 import com.example.campussupply.game.SortResult
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 
 enum class Screen { Start, Play, GameOver, Settings }
 
-class GameViewModel(application: Application) : AndroidViewModel(application) {
+/**
+ * 畫面狀態與遊戲進度。這裡沒有自己的計時器:時間由 UI 層用 frame clock 呼叫 [tick] 推進,
+ * 所以測試只要直接呼叫 `tick(dt)`,不需要虛擬時間或協程。
+ * 外部依賴(儲存、音效、行為分析)都從建構子注入,正式環境由 [factory] 組裝,單元測試則換成假物件。
+ */
+class GameViewModel(
+    private val scores: ScoreStore,
+    private val settingsStore: SettingsStore,
+    private val sound: SoundEffects,
+    private val analytics: Analytics,
+    private val engine: GameEngine = GameEngine(),
+) : ViewModel() {
 
-    private val engine = GameEngine()
-    private val scores = ScoreRepository(application)
-    private val settingsRepo = SettingsRepository(application)
-
-    private val _settings = MutableStateFlow(settingsRepo.load())
+    private val _settings = MutableStateFlow(settingsStore.load())
     val settings: StateFlow<GameSettings> = _settings.asStateFlow()
 
-    private val sound = SoundPlayer().also { it.enabled = _settings.value.soundOn }
+    init {
+        sound.enabled = _settings.value.soundOn
+    }
 
     /** 這一局開始時的難度。設定頁只能在主選單開啟,但還是記下來,確保分數記到正確的排行榜。 */
     private var gameDifficulty = _settings.value.difficulty
@@ -55,11 +68,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _events = MutableSharedFlow<GameEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<GameEvent> = _events.asSharedFlow()
 
-    private var loop: Job? = null
-
     // ---- 玩家行為分析:只記錄匿名的遊玩數據,不含任何個資 ----
-    private val analytics = createAnalytics(application)
-
     /** 這一局實際「在玩」的秒數(暫停不算),用來算每關花多久、撐了多久。 */
     private var playSeconds = 0f
     private var pauseCount = 0
@@ -87,7 +96,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         publish(emptyList())
         _screen.value = Screen.Play
-        startLoop()
     }
 
     fun sort(slot: Int) = publish(engine.sort(slot))
@@ -150,7 +158,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 ),
             )
         }
-        loop?.cancel()
         engine.reset()
         publish(emptyList())
         _topScores.value = scores.topScores(_settings.value.difficulty)
@@ -170,7 +177,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val old = _settings.value
         val updated = transform(old)
         _settings.value = updated
-        settingsRepo.save(updated)
+        settingsStore.save(updated)
         sound.enabled = updated.soundOn
         _topScores.value = scores.topScores(updated.difficulty)
         trackSettingChanges(old, updated)
@@ -203,21 +210,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _topScores.value = scores.topScores(_settings.value.difficulty)
     }
 
-    private fun startLoop() {
-        loop?.cancel()
-        loop = viewModelScope.launch {
-            var last = System.nanoTime()
-            while (true) {
-                delay(FRAME_MILLIS)
-                val now = System.nanoTime()
-                // 限制單次 dt,避免切到背景再回來時物品瞬間飛過去。
-                val dt = ((now - last) / 1_000_000_000f).coerceAtMost(MAX_DT)
-                last = now
-                if (engine.snapshot().phase == Phase.Playing) playSeconds += dt
-                publish(engine.update(dt))
-                if (engine.snapshot().phase == Phase.GameOver) break
-            }
-        }
+    /**
+     * 推進遊戲 [dtSeconds] 秒。由 UI 層的 frame clock 每個畫面更新呼叫一次(見 `ui/GameLoop.kt`),
+     * 所以畫面在背景、暫停或不在遊玩畫面時不會有任何空轉。
+     */
+    fun tick(dtSeconds: Float) {
+        if (_screen.value != Screen.Play) return
+        // 限制單次 dt,避免切到背景再回來、或卡頓之後物品瞬間飛過去。
+        val dt = dtSeconds.coerceIn(0f, MAX_DT)
+        if (engine.snapshot().phase == Phase.Playing) playSeconds += dt
+        publish(engine.update(dt))
     }
 
     private fun publish(events: List<GameEvent>) {
@@ -228,14 +230,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         var snapshot = engine.snapshot()
         trackProgress(events, snapshot)
         if (snapshot.phase == Phase.GameOver && _screen.value == Screen.Play) {
-            loop?.cancel()
-            val record = scores.submit(snapshot.score, gameDifficulty)
-            _topScores.value = scores.topScores(gameDifficulty)
-            snapshot = snapshot.copy(newRecord = record)
-            trackGameOver(snapshot)
-            _screen.value = Screen.GameOver
+            snapshot = finishGame(snapshot)
         }
         _state.value = snapshot
+    }
+
+    /** 結束這一局:把分數記進該難度的排行榜、切到結束畫面。回傳帶有破紀錄旗標的快照。 */
+    private fun finishGame(finalState: GameState): GameState {
+        val record = scores.submit(finalState.score, gameDifficulty)
+        _topScores.value = scores.topScores(gameDifficulty)
+        val finished = finalState.copy(newRecord = record)
+        trackGameOver(finished)
+        _screen.value = Screen.GameOver
+        return finished
     }
 
     private fun trackProgress(events: List<GameEvent>, snapshot: GameState) {
@@ -290,8 +297,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         sound.release()
     }
 
-    private companion object {
-        const val FRAME_MILLIS = 16L
+    companion object {
+        /** 單次 [tick] 最多推進的秒數。 */
         const val MAX_DT = 0.05f
+
+        /** 正式環境的組裝方式:用 SharedPreferences 與 ToneGenerator 的實作。 */
+        fun factory(application: Application): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val prefs = gamePreferences(application)
+                GameViewModel(
+                    scores = ScoreRepository(prefs),
+                    settingsStore = SettingsRepository(prefs),
+                    sound = SoundPlayer(),
+                    analytics = createAnalytics(application),
+                )
+            }
+        }
     }
 }

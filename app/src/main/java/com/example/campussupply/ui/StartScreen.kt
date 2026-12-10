@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -68,6 +70,7 @@ fun StartScreen(
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(R.string.app_name),
+            modifier = Modifier.semantics { heading() },
             fontSize = 34.sp,
             fontWeight = FontWeight.ExtraBold,
             color = Ink,
@@ -144,7 +147,7 @@ private fun InfoCard(title: String, lines: List<Pair<Int?, String>>, titleIcon: 
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (titleIcon != null) GameIcon(titleIcon, Gold, 24.dp)
-                Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text(title, modifier = Modifier.semantics { heading() }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
             }
             lines.forEach { (icon, text) ->
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

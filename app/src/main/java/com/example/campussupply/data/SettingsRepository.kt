@@ -1,6 +1,6 @@
 package com.example.campussupply.data
 
-import android.content.Context
+import android.content.SharedPreferences
 import com.example.campussupply.game.Difficulty
 import java.util.Locale
 
@@ -30,11 +30,9 @@ data class GameSettings(
 )
 
 /** 把 [GameSettings] 存在 SharedPreferences。 */
-class SettingsRepository(context: Context) {
-    private val prefs = context.applicationContext
-        .getSharedPreferences(ScoreRepository.PREFS_NAME, Context.MODE_PRIVATE)
+class SettingsRepository(private val prefs: SharedPreferences) : SettingsStore {
 
-    fun load(): GameSettings {
+    override fun load(): GameSettings {
         val defaults = GameSettings()
         return GameSettings(
             soundOn = prefs.getBoolean(KEY_SOUND, defaults.soundOn),
@@ -50,7 +48,7 @@ class SettingsRepository(context: Context) {
         )
     }
 
-    fun save(settings: GameSettings) {
+    override fun save(settings: GameSettings) {
         prefs.edit()
             .putBoolean(KEY_SOUND, settings.soundOn)
             .putBoolean(KEY_VIBRATION, settings.vibrationOn)

@@ -87,4 +87,31 @@
     <string name="settings_clear_confirm">確定要清除所有難度的排行榜嗎?這個動作無法復原。</string>
     <string name="settings_clear_yes">清除</string>
     <string name="settings_cancel">取消</string>
+
+    <!-- 無障礙(TalkBack 朗讀用) -->
+    <string name="a11y_pause">暫停</string>
+    <string name="a11y_score">分數 %1$d</string>
+    <string name="a11y_lives">剩下 %1$d 條命</string>
+    <string name="a11y_belt_front">最前面的物品:%1$s</string>
+    <string name="a11y_belt_empty">輸送帶是空的</string>
+    <string name="a11y_bin_action">把最前面的物品送到這裡</string>
+
+    <!-- 物品名稱(無障礙朗讀用) -->
+    <string name="item_book">書本</string>
+    <string name="item_notes">筆記</string>
+    <string name="item_pencil">鉛筆</string>
+    <string name="item_textbook">課本</string>
+    <string name="item_noodles">麵</string>
+    <string name="item_rice_bowl">飯</string>
+    <string name="item_burger">漢堡</string>
+    <string name="item_apple">蘋果</string>
+    <string name="item_soccer">足球</string>
+    <string name="item_music">音樂</string>
+    <string name="item_basketball">籃球</string>
+    <string name="item_palette">調色盤</string>
+    <string name="item_bed">床</string>
+    <string name="item_shirt">衣服</string>
+    <string name="item_laundry">洗衣</string>
+    <string name="item_toy">玩具</string>
+    <string name="item_bomb">炸彈</string>
 </resources>
