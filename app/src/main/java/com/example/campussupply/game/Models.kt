@@ -76,7 +76,11 @@ enum class LevelTheme(
     FOCUS(1.2f, 1f, 0.10f, 0f),
 }
 
-enum class Phase { Playing, Paused, GameOver }
+/**
+ * [Ready] 是關卡模式開場:顯示本關目標與規則,玩家按下開始才進入 [Playing]。
+ * [Won] 只會出現在關卡模式(達成目標);無盡模式只會走到 [GameOver]。
+ */
+enum class Phase { Ready, Playing, Paused, GameOver, Won }
 
 /** 最近一次分類的結果,UI 用來顯示閃光與回饋。 */
 enum class SortResult { None, Correct, Wrong, Missed }
@@ -102,7 +106,7 @@ enum class Skill {
 }
 
 /** 引擎在一次操作或一個 tick 中發生的事件,給音效與觸覺回饋使用。 */
-enum class GameEvent { Correct, Wrong, Missed, SkillEarned, SkillUsed, LevelUp, GameOver }
+enum class GameEvent { Correct, Wrong, Missed, SkillEarned, SkillUsed, LevelUp, LevelCleared, BinsShuffled, GameOver }
 
 /**
  * 難度:[speedFactor] 乘在輸送帶速度上,[spawnFactor] 乘在物品出現的間隔上(小於 1 = 出現得更頻繁)。
@@ -121,8 +125,17 @@ data class GameState(
     /** 目前由左到右的分類箱順序(長度 = 本關開放的箱子數)。 */
     val bins: List<Category> = listOf(Category.LIBRARY, Category.CAFETERIA),
     val score: Int = 0,
+    /** 無盡模式:目前打到第幾關(會一直升);關卡模式:固定是 [levelDef] 的編號。 */
     val level: Int = 1,
     val lives: Int = GameEngine.START_LIVES,
+    /** 本局的生命上限,HUD 畫愛心用;有些關卡只給 1 條命。 */
+    val maxLives: Int = GameEngine.START_LIVES,
+    /** 關卡模式的關卡設定;無盡模式為 null。 */
+    val levelDef: LevelDef? = null,
+    /** 本局已經過的遊戲時間(秒,凍結時不計),「撐過 N 秒」的關卡用。 */
+    val elapsed: Float = 0f,
+    /** 「箱子換位置了」提示橫幅的剩餘秒數。 */
+    val noticeLeft: Float = 0f,
     val combo: Int = 0,
     val maxCombo: Int = 0,
     val multiplier: Int = 1,
@@ -152,4 +165,16 @@ data class GameState(
             return if (total == 0) 0 else (sorted * 100f / total).toInt()
         }
     val isFrozen: Boolean get() = freezeLeft > 0f
+
+    /** 過關評價:不掉命 3 星、掉 1 條命 2 星、其餘 1 星。沒過關(或無盡模式)為 0。 */
+    val stars: Int
+        get() {
+            val def = levelDef ?: return 0
+            if (phase != Phase.Won) return 0
+            return when (def.lives - lives) {
+                0 -> 3
+                1 -> 2
+                else -> 1
+            }
+        }
 }

@@ -25,6 +25,8 @@ class SoundPlayer : SoundEffects {
             GameEvent.SkillEarned -> ToneGenerator.TONE_PROP_PROMPT to 200
             GameEvent.SkillUsed -> ToneGenerator.TONE_PROP_ACK to 200
             GameEvent.LevelUp -> ToneGenerator.TONE_CDMA_CONFIRM to 300
+            GameEvent.LevelCleared -> ToneGenerator.TONE_CDMA_CONFIRM to 500
+            GameEvent.BinsShuffled -> ToneGenerator.TONE_PROP_PROMPT to 150
             GameEvent.GameOver -> ToneGenerator.TONE_CDMA_ABBR_ALERT to 600
         }
         try {

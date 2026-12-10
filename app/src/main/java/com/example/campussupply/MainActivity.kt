@@ -17,6 +17,8 @@ import com.example.campussupply.game.Phase
 import com.example.campussupply.ui.CampusTheme
 import com.example.campussupply.ui.GameLoop
 import com.example.campussupply.ui.GameOverScreen
+import com.example.campussupply.ui.LevelResultScreen
+import com.example.campussupply.ui.LevelSelectScreen
 import com.example.campussupply.ui.Localized
 import com.example.campussupply.ui.SettingsScreen
 import com.example.campussupply.ui.StartScreen
@@ -42,6 +44,7 @@ fun CampusApp(
     val state by vm.state.collectAsStateWithLifecycle()
     val topScores by vm.topScores.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val progress by vm.progress.collectAsStateWithLifecycle()
 
     // 離開 App(或鎖屏)時自動暫停,避免物品在背景掉光。
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
@@ -59,9 +62,20 @@ fun CampusApp(
             Screen.Start -> StartScreen(
                 topScores = topScores,
                 difficulty = settings.difficulty,
-                onStart = vm::startGame,
+                progress = progress,
+                onCampaign = vm::openLevelSelect,
+                onEndless = vm::startGame,
                 onSettings = vm::openSettings,
             )
+
+            Screen.LevelSelect -> {
+                BackHandler(onBack = vm::backToMenu)
+                LevelSelectScreen(
+                    progress = progress,
+                    onPick = { vm.startLevel(it) },
+                    onBack = vm::backToMenu,
+                )
+            }
 
             Screen.Settings -> {
                 BackHandler(onBack = vm::closeSettings)
@@ -75,7 +89,12 @@ fun CampusApp(
 
             Screen.Play -> {
                 BackHandler {
-                    if (state.phase == Phase.Paused) vm.resume() else vm.pause()
+                    when (state.phase) {
+                        Phase.Paused -> vm.resume()
+                        // 關卡開場畫面按返回 = 放棄這一關,回選關。
+                        Phase.Ready -> vm.leaveLevel()
+                        else -> vm.pause()
+                    }
                 }
                 PlayScreen(
                     state = state,
@@ -87,6 +106,8 @@ fun CampusApp(
                     onPause = vm::pause,
                     onResume = vm::resume,
                     onMenu = vm::backToMenu,
+                    onBegin = vm::beginLevel,
+                    onLeaveLevel = vm::leaveLevel,
                 )
             }
 
@@ -97,6 +118,16 @@ fun CampusApp(
                 onRetry = vm::startGame,
                 onMenu = vm::backToMenu,
             )
+
+            Screen.LevelResult -> {
+                BackHandler(onBack = vm::leaveLevel)
+                LevelResultScreen(
+                    state = state,
+                    onNext = vm::nextLevel,
+                    onRetry = vm::retryLevel,
+                    onSelect = vm::leaveLevel,
+                )
+            }
         }
     }
 }

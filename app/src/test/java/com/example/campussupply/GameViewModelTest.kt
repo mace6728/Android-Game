@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.example.campussupply.data.AnalyticsEvent
 import com.example.campussupply.data.GameSettings
+import com.example.campussupply.game.CampaignProgress
 import com.example.campussupply.game.Difficulty
 import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameEvent
@@ -26,12 +27,14 @@ import org.junit.Test
 class GameViewModelTest {
 
     private var scores = FakeScoreStore()
+    private var campaign = FakeCampaignStore()
     private var settingsStore = FakeSettingsStore()
     private val sound = FakeSound()
     private val analytics = FakeAnalytics()
 
     private fun viewModel() = GameViewModel(
         scores = scores,
+        campaign = campaign,
         settingsStore = settingsStore,
         sound = sound,
         analytics = analytics,
@@ -298,6 +301,86 @@ class GameViewModelTest {
 
         assertEquals(1, scores.clearCount)
         assertEquals(emptyList<Int>(), vm.topScores.value)
+    }
+
+    // ---- 關卡模式 ----
+
+    @Test
+    fun `a level opens on its intro and only starts falling after begin`() {
+        val vm = viewModel()
+        vm.openLevelSelect()
+        assertEquals(Screen.LevelSelect, vm.screen.value)
+
+        vm.startLevel(1)
+        assertEquals(Screen.Play, vm.screen.value)
+        assertEquals(Phase.Ready, vm.state.value.phase)
+        vm.run(2f)
+        assertTrue("開場畫面時不該掉東西", vm.state.value.items.isEmpty())
+
+        vm.beginLevel()
+        assertEquals(Phase.Playing, vm.state.value.phase)
+        vm.awaitItem()
+    }
+
+    @Test
+    fun `locked levels cannot be started`() {
+        val vm = viewModel()
+        vm.startLevel(2)
+
+        assertEquals(Screen.Start, vm.screen.value)
+    }
+
+    @Test
+    fun `clearing a level records its stars, unlocks the next one and skips the endless leaderboard`() {
+        val vm = viewModel()
+        vm.startLevel(1, skipIntro = true)
+
+        var guard = 0
+        while (vm.screen.value == Screen.Play && guard++ < 5_000) {
+            if (vm.state.value.items.isEmpty()) vm.tick(frame) else vm.sort(vm.slotForFrontItem(correct = true))
+        }
+
+        assertEquals(Screen.LevelResult, vm.screen.value)
+        assertEquals(Phase.Won, vm.state.value.phase)
+        assertEquals(listOf(1 to 3), campaign.submissions)
+        assertEquals(3, vm.progress.value.starsOf(1))
+        assertTrue(vm.progress.value.isUnlocked(2))
+        assertTrue("關卡成績不該進無盡模式的排行榜", scores.submissions.isEmpty())
+    }
+
+    @Test
+    fun `failing a level records nothing and a retry starts again without the intro`() {
+        val vm = viewModel()
+        vm.startLevel(1, skipIntro = true)
+        var guard = 0
+        while (vm.screen.value == Screen.Play && guard++ < 5_000) {
+            vm.awaitItem()
+            vm.sort(vm.slotForFrontItem(correct = false))
+        }
+
+        assertEquals(Screen.LevelResult, vm.screen.value)
+        assertEquals(Phase.GameOver, vm.state.value.phase)
+        assertTrue(campaign.submissions.isEmpty())
+        assertTrue(scores.submissions.isEmpty())
+
+        vm.retryLevel()
+        assertEquals(Screen.Play, vm.screen.value)
+        assertEquals(Phase.Playing, vm.state.value.phase)
+
+        vm.leaveLevel()
+        assertEquals(Screen.LevelSelect, vm.screen.value)
+    }
+
+    @Test
+    fun `clearing scores also clears the campaign progress`() {
+        campaign = FakeCampaignStore(CampaignProgress(mapOf(1 to 2)))
+        val vm = viewModel()
+        assertEquals(2, vm.progress.value.starsOf(1))
+
+        vm.clearScores()
+
+        assertEquals(1, campaign.clearCount)
+        assertEquals(0, vm.progress.value.starsOf(1))
     }
 
     // ---- 玩家行為分析 ----

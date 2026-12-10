@@ -58,6 +58,7 @@ import com.example.campussupply.ui.Dimens
 import com.example.campussupply.ui.GameIcon
 import com.example.campussupply.ui.Gold
 import com.example.campussupply.ui.Ice
+import com.example.campussupply.ui.Ink
 import com.example.campussupply.ui.Success
 import com.example.campussupply.ui.accent
 import com.example.campussupply.ui.bannerRes
@@ -153,6 +154,8 @@ internal fun Belt(state: GameState, modifier: Modifier) {
             ItemCard(
                 item = item,
                 isFront = item.id == front?.id,
+                // 大霧:離開頂端一小段之前,只看得到一個問號。
+                fogged = state.levelDef?.fog == true && item.y < FOG_CLEAR_Y,
                 // 容器是 TopCenter 對齊(給提示橫幅用),物品要明確靠左上再用 offset 定位,否則會多偏移半個寬度。
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -164,6 +167,9 @@ internal fun Belt(state: GameState, modifier: Modifier) {
         val banners = buildList {
             if (state.themeBanner > 0f) {
                 add(BannerSpec(state.theme.iconRes(), stringResource(state.theme.bannerRes()), state.theme.color()))
+            }
+            if (state.noticeLeft > 0f) {
+                add(BannerSpec(R.drawable.ic_ui_shake, stringResource(R.string.banner_shuffled), Danger))
             }
             if (state.isFrozen) {
                 add(BannerSpec(R.drawable.ic_skill_freeze, stringResource(R.string.banner_frozen, state.freezeLeft), Ice))
@@ -207,6 +213,8 @@ internal fun ItemCard(
     modifier: Modifier,
     animatePulse: Boolean = true,
     frontBorder: Color = Gold,
+    /** 大霧關卡:遠處的物品只顯示問號。 */
+    fogged: Boolean = false,
 ) {
     val shape = RoundedCornerShape(Dimens.CardRadius)
     val tilt = ((item.id * 37) % 13 - 6).toFloat() // -6°..+6°,每件固定,看起來像隨手放上去的
@@ -240,8 +248,12 @@ internal fun ItemCard(
             .then(if (border != null) Modifier.border(3.dp, border, shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        GameIcon(item.type.iconRes(), tint = iconTint, size = 38.dp)
-        if (item.golden) {
+        if (fogged) {
+            Text("?", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Ink.copy(alpha = 0.35f))
+        } else {
+            GameIcon(item.type.iconRes(), tint = iconTint, size = 38.dp)
+        }
+        if (item.golden && !fogged) {
             GameIcon(
                 R.drawable.ic_ui_star,
                 tint = Color(0xFFB87800),
@@ -251,6 +263,9 @@ internal fun ItemCard(
         }
     }
 }
+
+/** 大霧關卡中,物品要掉到這個位置(0 = 頂端,1 = 底線)以下才看得清楚。 */
+private const val FOG_CLEAR_Y = 0.32f
 
 @Composable
 private fun rememberPulse(): Float {

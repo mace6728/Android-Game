@@ -7,6 +7,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.campussupply.data.Analytics
 import com.example.campussupply.data.AnalyticsEvent
+import com.example.campussupply.data.CampaignStore
+import com.example.campussupply.data.CampaignRepository
 import com.example.campussupply.data.GameSettings
 import com.example.campussupply.data.ScoreRepository
 import com.example.campussupply.data.ScoreStore
@@ -16,10 +18,13 @@ import com.example.campussupply.data.SoundEffects
 import com.example.campussupply.data.SoundPlayer
 import com.example.campussupply.data.gamePreferences
 import com.example.campussupply.data.createAnalytics
+import com.example.campussupply.game.CampaignProgress
 import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameEvent
 import com.example.campussupply.game.GameState
 import com.example.campussupply.game.ItemType
+import com.example.campussupply.game.LevelDef
+import com.example.campussupply.game.Levels
 import com.example.campussupply.game.Phase
 import com.example.campussupply.game.Skill
 import com.example.campussupply.game.SortResult
@@ -30,7 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class Screen { Start, Play, GameOver, Settings }
+enum class Screen { Start, LevelSelect, Play, GameOver, LevelResult, Settings }
 
 /**
  * 畫面狀態與遊戲進度。這裡沒有自己的計時器:時間由 UI 層用 frame clock 呼叫 [tick] 推進,
@@ -39,6 +44,7 @@ enum class Screen { Start, Play, GameOver, Settings }
  */
 class GameViewModel(
     private val scores: ScoreStore,
+    private val campaign: CampaignStore,
     private val settingsStore: SettingsStore,
     private val sound: SoundEffects,
     private val analytics: Analytics,
@@ -54,6 +60,12 @@ class GameViewModel(
 
     /** 這一局開始時的難度。設定頁只能在主選單開啟,但還是記下來,確保分數記到正確的排行榜。 */
     private var gameDifficulty = _settings.value.difficulty
+
+    /** 正在玩的關卡;無盡模式為 null。 */
+    private var currentLevel: LevelDef? = null
+
+    private val _progress = MutableStateFlow(campaign.load())
+    val progress: StateFlow<CampaignProgress> = _progress.asStateFlow()
 
     private val _screen = MutableStateFlow(Screen.Start)
     val screen: StateFlow<Screen> = _screen.asStateFlow()
@@ -82,7 +94,9 @@ class GameViewModel(
         analytics.setUserProperty("language", _settings.value.language.tag)
     }
 
+    /** 開始無盡模式。 */
     fun startGame() {
+        currentLevel = null
         gameDifficulty = _settings.value.difficulty
         engine.difficulty = gameDifficulty
         engine.reset()
@@ -96,6 +110,45 @@ class GameViewModel(
         )
         publish(emptyList())
         _screen.value = Screen.Play
+    }
+
+    fun openLevelSelect() {
+        _screen.value = Screen.LevelSelect
+    }
+
+    /** 開始關卡模式的第 [number] 關(要先解鎖)。[skipIntro] 用在「再玩一次」,不用再看一次目標說明。 */
+    fun startLevel(number: Int, skipIntro: Boolean = false) {
+        val def = Levels.byNumber(number) ?: return
+        if (!_progress.value.isUnlocked(number)) return
+        currentLevel = def
+        gameDifficulty = _settings.value.difficulty
+        engine.difficulty = gameDifficulty
+        engine.startLevel(def, ready = !skipIntro)
+        playSeconds = 0f
+        publish(emptyList())
+        _screen.value = Screen.Play
+    }
+
+    /** 關卡開場畫面按下「開始」。 */
+    fun beginLevel() {
+        engine.begin()
+        publish(emptyList())
+    }
+
+    fun retryLevel() {
+        currentLevel?.let { startLevel(it.number, skipIntro = true) }
+    }
+
+    fun nextLevel() {
+        currentLevel?.let { startLevel(it.number + 1) }
+    }
+
+    /** 離開關卡回到選關畫面(開場畫面與結果畫面都用這個)。 */
+    fun leaveLevel() {
+        engine.reset()
+        currentLevel = null
+        publish(emptyList())
+        _screen.value = Screen.LevelSelect
     }
 
     fun sort(slot: Int) = publish(engine.sort(slot))
@@ -146,7 +199,7 @@ class GameViewModel(
 
     fun backToMenu() {
         // 還在遊戲中就回主選單 = 中途放棄;從結算畫面回去不算。
-        if (_screen.value == Screen.Play) {
+        if (_screen.value == Screen.Play && currentLevel == null) {
             val snapshot = engine.snapshot()
             analytics.log(
                 AnalyticsEvent.GAME_ABANDON,
@@ -159,6 +212,7 @@ class GameViewModel(
             )
         }
         engine.reset()
+        currentLevel = null
         publish(emptyList())
         _topScores.value = scores.topScores(_settings.value.difficulty)
         _screen.value = Screen.Start
@@ -204,9 +258,12 @@ class GameViewModel(
         if (old.language != new.language) analytics.setUserProperty("language", new.language.tag)
     }
 
+    /** 清除所有難度的排行榜,以及關卡模式的星數進度。 */
     fun clearScores() {
         analytics.log(AnalyticsEvent.SCORES_CLEARED)
         scores.clearAll()
+        campaign.clearAll()
+        _progress.value = campaign.load()
         _topScores.value = scores.topScores(_settings.value.difficulty)
     }
 
@@ -229,14 +286,23 @@ class GameViewModel(
         }
         var snapshot = engine.snapshot()
         trackProgress(events, snapshot)
-        if (snapshot.phase == Phase.GameOver && _screen.value == Screen.Play) {
+        if (snapshot.phase.isFinished && _screen.value == Screen.Play) {
             snapshot = finishGame(snapshot)
         }
         _state.value = snapshot
     }
 
-    /** 結束這一局:把分數記進該難度的排行榜、切到結束畫面。回傳帶有破紀錄旗標的快照。 */
+    /**
+     * 結束這一局。關卡模式:過關才記星數,失敗不會進無盡模式的排行榜,切到關卡結果畫面。
+     * 無盡模式:把分數記進該難度的排行榜、切到結束畫面。回傳帶有破紀錄旗標的快照。
+     */
     private fun finishGame(finalState: GameState): GameState {
+        val def = currentLevel
+        if (def != null) {
+            if (finalState.phase == Phase.Won) _progress.value = campaign.submit(def.number, finalState.stars)
+            _screen.value = Screen.LevelResult
+            return finalState
+        }
         val record = scores.submit(finalState.score, gameDifficulty)
         _topScores.value = scores.topScores(gameDifficulty)
         val finished = finalState.copy(newRecord = record)
@@ -293,6 +359,8 @@ class GameViewModel(
         analytics.log(AnalyticsEvent.GAME_OVER, params)
     }
 
+    private val Phase.isFinished get() = this == Phase.GameOver || this == Phase.Won
+
     override fun onCleared() {
         sound.release()
     }
@@ -307,6 +375,7 @@ class GameViewModel(
                 val prefs = gamePreferences(application)
                 GameViewModel(
                     scores = ScoreRepository(prefs),
+                    campaign = CampaignRepository(prefs),
                     settingsStore = SettingsRepository(prefs),
                     sound = SoundPlayer(),
                     analytics = createAnalytics(application),

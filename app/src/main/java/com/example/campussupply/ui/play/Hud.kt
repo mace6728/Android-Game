@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campussupply.R
 import com.example.campussupply.game.Category
-import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameState
 import com.example.campussupply.game.LevelTheme
 import com.example.campussupply.ui.Danger
@@ -42,7 +41,10 @@ import com.example.campussupply.ui.labelRes
 @Composable
 internal fun Hud(state: GameState, bestScore: Int, onPause: () -> Unit) {
     val best = maxOf(bestScore, state.score)
-    val scoreDescription = stringResource(R.string.a11y_score, state.score) + ", " + stringResource(R.string.hud_best, best)
+    // 無盡模式顯示最高分;關卡模式的目標顯示在下方的進度條。
+    val showBest = state.levelDef == null
+    val scoreDescription = stringResource(R.string.a11y_score, state.score) +
+        if (showBest) ", " + stringResource(R.string.hud_best, best) else ""
     val livesDescription = stringResource(R.string.a11y_lives, state.lives)
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -54,7 +56,9 @@ internal fun Hud(state: GameState, bestScore: Int, onPause: () -> Unit) {
             // 分數與最高分合成一句話朗讀。
             Column(Modifier.clearAndSetSemantics { contentDescription = scoreDescription }) {
                 Text("${state.score}", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
-                Text(stringResource(R.string.hud_best, best), fontSize = 12.sp, color = Ink.copy(alpha = 0.6f))
+                if (showBest) {
+                    Text(stringResource(R.string.hud_best, best), fontSize = 12.sp, color = Ink.copy(alpha = 0.6f))
+                }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val levelText = if (state.theme == LevelTheme.NORMAL) {
@@ -73,7 +77,7 @@ internal fun Hud(state: GameState, bestScore: Int, onPause: () -> Unit) {
                     Modifier.clearAndSetSemantics { contentDescription = livesDescription },
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    repeat(GameEngine.START_LIVES) { i ->
+                    repeat(state.maxLives) { i ->
                         GameIcon(
                             R.drawable.ic_ui_heart,
                             tint = if (i < state.lives) Danger else Ink.copy(alpha = 0.18f),
@@ -93,6 +97,7 @@ internal fun Hud(state: GameState, bestScore: Int, onPause: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { GameIcon(R.drawable.ic_ui_pause, Ink, 24.dp, contentDescription = stringResource(R.string.a11y_pause)) }
         }
+        state.levelDef?.let { GoalBar(it, state) }
         // 連擊與倍率
         val comboColor = if (state.multiplier >= 3) Danger else Category.CAFETERIA.color()
         Row(

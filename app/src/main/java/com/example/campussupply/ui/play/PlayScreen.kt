@@ -56,6 +56,9 @@ fun PlayScreen(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onMenu: () -> Unit,
+    onBegin: () -> Unit = {},
+    /** 關卡開場畫面的「返回」,回到選關。 */
+    onLeaveLevel: () -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(events, settings.vibrationOn) {
@@ -118,5 +121,7 @@ fun PlayScreen(
             }
         }
         if (state.phase == Phase.Paused) PauseOverlay(onResume, onMenu)
+        val def = state.levelDef
+        if (state.phase == Phase.Ready && def != null) LevelIntroOverlay(def, onBegin, onLeaveLevel)
     }
 }

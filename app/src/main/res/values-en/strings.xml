@@ -13,15 +13,18 @@
     <string name="difficulty_hard">Hard</string>
 
     <string name="start_subtitle">Sort the campus supplies!</string>
-    <string name="start_play">Start Game</string>
+    <string name="start_campaign">Campaign</string>
+    <string name="start_endless">Endless</string>
+    <string name="start_stars_total">%1$d / %2$d stars earned</string>
     <string name="start_settings">Settings</string>
     <string name="howto_title">How to play</string>
     <string name="howto_sort">Items fall down the belt. Tap a destination below to send the item closest to the red line to the right place.</string>
-    <string name="howto_lives">A wrong sort, or an item crossing the line, costs 1 life (3 in total).</string>
+    <string name="howto_campaign">Campaign has %1$d levels, each with its own goal and rules. Clear a level to earn stars and unlock the next.</string>
+    <string name="howto_lives">A wrong sort, or an item crossing the line, costs 1 life (3 in most levels).</string>
     <string name="howto_combo">Sort correctly in a row to build a combo. The score multiplier goes up to ×5.</string>
     <string name="howto_skills">Every 6 correct sorts earns a skill: Freeze or Clear.</string>
     <string name="howto_special">Gold items score triple when sorted right. Never tap a bomb: just let it fall past the line. Every other level has a special theme.</string>
-    <string name="leaderboard_title">Leaderboard (%1$s)</string>
+    <string name="leaderboard_title">Endless leaderboard (%1$s)</string>
     <string name="leaderboard_empty">No records yet. Be the first!</string>
     <string name="leaderboard_row">%1$d.  %2$d pts</string>
 
@@ -74,11 +77,64 @@
     <string name="settings_difficulty">Difficulty</string>
     <string name="settings_difficulty_desc">Changes belt speed and how often items appear. Each difficulty has its own leaderboard.</string>
     <string name="settings_language_desc">Switches the interface language right away</string>
-    <string name="settings_clear_scores">Clear leaderboards</string>
-    <string name="settings_clear_scores_desc">Delete the high scores for every difficulty</string>
-    <string name="settings_clear_confirm">Clear the leaderboards for all difficulties? This can\'t be undone.</string>
+    <string name="settings_clear_scores">Clear records</string>
+    <string name="settings_clear_scores_desc">Delete every leaderboard and all campaign stars</string>
+    <string name="settings_clear_confirm">Clear all leaderboards and campaign progress? This can\'t be undone.</string>
     <string name="settings_clear_yes">Clear</string>
     <string name="settings_cancel">Cancel</string>
+
+    <string name="select_title">Select a level</string>
+    <string name="select_locked">Locked</string>
+    <string name="goal_line">Goal: %1$s</string>
+    <string name="goal_sort">Sort %1$d items correctly</string>
+    <string name="goal_survive">Survive %1$d seconds</string>
+    <string name="goal_combo">Reach a %1$d-item combo</string>
+    <string name="goal_score">Score %1$d points</string>
+    <string name="hud_goal_progress">%1$s (%2$d / %3$d)</string>
+    <string name="intro_rules">Level rules</string>
+    <string name="intro_start">Start</string>
+    <string name="rule_lives_one">Only 1 life: a single mistake fails the level</string>
+    <string name="rule_shuffle">The bins swap places every %1$d correct sorts</string>
+    <string name="rule_fog">Fog: items near the top are hard to make out</string>
+    <string name="rule_redirect">%1$s items now go to %2$s</string>
+    <string name="rule_redirect_short">%1$s → %2$s</string>
+    <string name="banner_shuffled">The bins moved!</string>
+    <string name="result_clear_title">Level cleared!</string>
+    <string name="result_fail_title">Level failed</string>
+    <string name="result_all_clear">Every level cleared. Happy graduation!</string>
+    <string name="result_stat_score">Score</string>
+    <string name="result_next">Next level</string>
+    <string name="result_retry">Try again</string>
+    <string name="result_to_select">Levels</string>
+
+    <string-array name="level_titles">
+        <item>Orientation Day</item>
+        <item>Club Fair</item>
+        <item>Dorm Move-in</item>
+        <item>Everyone\'s Here</item>
+        <item>Library Closed</item>
+        <item>Midterm Week</item>
+        <item>Flawless Delivery</item>
+        <item>Musical Bins</item>
+        <item>Foggy Morning</item>
+        <item>Think Backwards</item>
+        <item>Campus Festival</item>
+        <item>Graduation Day</item>
+    </string-array>
+    <string-array name="level_stories">
+        <item>Start with the library and cafeteria to learn the ropes.</item>
+        <item>The club fair opens, adding a new destination.</item>
+        <item>No library this time. The dorm joins in.</item>
+        <item>All four destinations are here. Only an unbroken streak counts.</item>
+        <item>The library is under renovation, so books and stationery go to the dorm for now.</item>
+        <item>Exam week: parcels pour in. Hang on!</item>
+        <item>You only have 1 life. One slip and you start over.</item>
+        <item>The bins move around on their own, so don\'t rely on memory.</item>
+        <item>Fog rolls in. Distant items only show up when they get close.</item>
+        <item>Cafeteria items go to clubs, library items go to the dorm.</item>
+        <item>Festival crowds! Chase a high score with the combo multiplier.</item>
+        <item>Final level: fast, with moving bins. Last a full minute.</item>
+    </string-array>
 
     <!-- Accessibility (read aloud by TalkBack) -->
     <string name="a11y_pause">Pause</string>

@@ -2,10 +2,12 @@ package com.example.campussupply
 
 import android.content.SharedPreferences
 import com.example.campussupply.data.Analytics
+import com.example.campussupply.data.CampaignStore
 import com.example.campussupply.data.GameSettings
 import com.example.campussupply.data.ScoreStore
 import com.example.campussupply.data.SettingsStore
 import com.example.campussupply.data.SoundEffects
+import com.example.campussupply.game.CampaignProgress
 import com.example.campussupply.game.Difficulty
 import com.example.campussupply.game.GameEvent
 
@@ -136,4 +138,24 @@ class FakeAnalytics : Analytics {
     }
 
     fun named(event: String) = events.filter { it.event == event }
+}
+
+class FakeCampaignStore(initial: CampaignProgress = CampaignProgress()) : CampaignStore {
+    private var progress = initial
+    val submissions = mutableListOf<Pair<Int, Int>>()
+    var clearCount = 0
+        private set
+
+    override fun load(): CampaignProgress = progress
+
+    override fun submit(level: Int, stars: Int): CampaignProgress {
+        submissions += level to stars
+        progress = progress.withResult(level, stars)
+        return progress
+    }
+
+    override fun clearAll() {
+        clearCount++
+        progress = CampaignProgress()
+    }
 }

@@ -2,6 +2,7 @@ package com.example.campussupply.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.campussupply.game.CampaignProgress
 import com.example.campussupply.game.Difficulty
 import com.example.campussupply.game.GameEvent
 
@@ -26,6 +27,16 @@ interface ScoreStore {
 interface SettingsStore {
     fun load(): GameSettings
     fun save(settings: GameSettings)
+}
+
+/** 關卡模式每一關的最高星數。 */
+interface CampaignStore {
+    fun load(): CampaignProgress
+
+    /** 記錄一次過關的星數(只會往上加),回傳更新後的進度。 */
+    fun submit(level: Int, stars: Int): CampaignProgress
+
+    fun clearAll()
 }
 
 /** 遊戲事件對應的音效。 */
