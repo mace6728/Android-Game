@@ -39,7 +39,9 @@ import com.example.campussupply.ui.Danger
 import com.example.campussupply.ui.Dimens
 import com.example.campussupply.ui.GameIcon
 import com.example.campussupply.ui.Gold
+import com.example.campussupply.ui.PixelTone
 import com.example.campussupply.ui.Success
+import com.example.campussupply.ui.ninePatch
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -129,7 +131,7 @@ internal fun FlyingSort(entry: FlyingSortEntry, onDone: () -> Unit) {
         item = fx.item,
         isFront = true,
         animatePulse = false,
-        frontBorder = if (fx.correct) Gold else Danger,
+        cardRes = if (fx.correct) PixelTone.Yellow.normal else PixelTone.Orange.normal,
         modifier = Modifier
             .offset {
                 val c = center(flight.value)
@@ -186,16 +188,15 @@ private fun ScorePopup(fx: SortEffect, target: Offset, progress: Animatable<Floa
     ) {
         Row(
             modifier = Modifier
-                .shadow(4.dp, RoundedCornerShape(50))
-                .background(Color.White, RoundedCornerShape(50))
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .ninePatch(PixelTone.Grey.normal)
+                .padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             if (fx.correct) {
                 Text("+${fx.points}", color = color, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             } else {
-                GameIcon(R.drawable.ic_ui_heart, color, 18.dp)
+                GameIcon(R.drawable.px_ui_heart, 32.dp)
                 Text("−1", color = color, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             }
         }

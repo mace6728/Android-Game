@@ -73,12 +73,15 @@ internal fun LevelDef.ruleLines(): List<String> = buildList {
 /** 關卡的代表色,輪流用四個地點的顏色,選關畫面才不會一整片同色。 */
 internal fun LevelDef.color(): Color = Category.entries[(number - 1) % Category.entries.size].color()
 
-/** 三顆星,拿到的是金色,沒拿到的是淡灰。 */
+/** 關卡卡片的底色,輪流用四個地點的按鈕色,選關畫面才不會一整片同色。 */
+internal fun LevelDef.tone(): PixelTone = Category.entries[(number - 1) % Category.entries.size].tone()
+
+/** 三顆星,拿到的是彩色,沒拿到的是灰階。 */
 @Composable
 internal fun StarRow(earned: Int, size: androidx.compose.ui.unit.Dp = 20.dp) {
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         repeat(3) { i ->
-            GameIcon(R.drawable.ic_ui_star, if (i < earned) Gold else Ink.copy(alpha = 0.16f), size)
+            GameIcon(R.drawable.px_ui_star, size, grayed = i >= earned)
         }
     }
 }
@@ -98,15 +101,9 @@ fun LevelSelectScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .shadow(4.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .clickable(onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) { GameIcon(R.drawable.ic_ui_back, Ink, 24.dp) }
+            PixelButton(PixelTone.Grey, onBack, Modifier.size(56.dp)) {
+                GameIcon(R.drawable.px_ui_back, 32.dp)
+            }
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.select_title), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
                 Text(
@@ -132,52 +129,32 @@ fun LevelSelectScreen(
 
 @Composable
 private fun LevelCard(def: LevelDef, stars: Int, unlocked: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    val color = def.color()
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(132.dp)
-            .shadow(if (unlocked) 6.dp else 1.dp, shape)
-            .clip(shape)
-            .background(
-                if (unlocked) Brush.verticalGradient(listOf(lerp(color, Color.White, 0.2f), color))
-                else Brush.verticalGradient(listOf(Color(0xFFD9D9E0), Color(0xFFC9C9D2))),
-            )
-            .then(if (stars == 3) Modifier.border(BorderStroke(3.dp, Gold), shape) else Modifier)
-            .clickable(enabled = unlocked, onClick = onClick)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+    val textColor = if (unlocked) Color.White else Ink.copy(alpha = 0.6f)
+    PixelButton(
+        tone = if (unlocked) def.tone() else PixelTone.Grey,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().height(132.dp),
+        enabled = unlocked,
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("${def.number}", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-            if (!unlocked) GameIcon(R.drawable.ic_ui_lock, Color.White.copy(alpha = 0.9f), 26.dp)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                if (unlocked) def.title() else stringResource(R.string.select_locked),
-                fontSize = if (unlocked) 16.sp else 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                maxLines = 2,
-                textAlign = TextAlign.Start,
-            )
-            if (unlocked) StarRowOnColor(stars)
-        }
-    }
-}
-
-/** 彩色卡片上的星星:放在白色底的小膠囊裡,橘色、綠色等任何卡片顏色上金星都看得清楚。 */
-@Composable
-private fun StarRowOnColor(earned: Int) {
-    Row(
-        modifier = Modifier
-            .background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(50))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        repeat(3) { i ->
-            GameIcon(R.drawable.ic_ui_star, if (i < earned) Gold else Ink.copy(alpha = 0.16f), 20.dp)
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("${def.number}", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = textColor)
+                if (!unlocked) GameIcon(R.drawable.px_ui_lock, 32.dp)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    if (unlocked) def.title() else stringResource(R.string.select_locked),
+                    fontSize = if (unlocked) 16.sp else 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = textColor,
+                    maxLines = 2,
+                    textAlign = TextAlign.Start,
+                )
+                if (unlocked) StarRow(stars, 16.dp)
+            }
         }
     }
 }

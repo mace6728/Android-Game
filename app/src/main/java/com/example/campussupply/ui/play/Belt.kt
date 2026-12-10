@@ -8,7 +8,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,18 +18,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -56,15 +51,16 @@ import com.example.campussupply.ui.BeltStripe
 import com.example.campussupply.ui.Danger
 import com.example.campussupply.ui.Dimens
 import com.example.campussupply.ui.GameIcon
-import com.example.campussupply.ui.Gold
 import com.example.campussupply.ui.Ice
 import com.example.campussupply.ui.Ink
+import com.example.campussupply.ui.PixelTone
 import com.example.campussupply.ui.Success
-import com.example.campussupply.ui.accent
 import com.example.campussupply.ui.bannerRes
 import com.example.campussupply.ui.color
 import com.example.campussupply.ui.iconRes
 import com.example.campussupply.ui.labelRes
+import com.example.campussupply.ui.ninePatch
+import com.example.campussupply.ui.tone
 import kotlin.math.roundToInt
 
 /** 物品卡片左上角在輸送帶(寬 [widthPx]、高 [heightPx])裡的位置。輸送帶本身與飛行動畫共用,才不會對不上。 */
@@ -91,7 +87,7 @@ internal fun Belt(state: GameState, modifier: Modifier) {
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clipToBounds() // 條紋會畫到範圍外,要裁掉
             .background(BeltBackdrop)
             .clearAndSetSemantics {
                 contentDescription = description
@@ -107,13 +103,8 @@ internal fun Belt(state: GameState, modifier: Modifier) {
         val beltLeft = (widthPx - beltW) / 2f
 
         Canvas(Modifier.fillMaxSize()) {
-            // 輸送帶
-            drawRoundRect(
-                color = BeltGray,
-                topLeft = Offset(beltLeft, 0f),
-                size = Size(beltW, size.height),
-                cornerRadius = CornerRadius(12f, 12f),
-            )
+            // 輸送帶(直角,配合像素風)
+            drawRect(color = BeltGray, topLeft = Offset(beltLeft, 0f), size = Size(beltW, size.height))
             // 會移動的條紋,讓畫面有輸送帶往下動的感覺。
             val spacing = 56f
             val shift = (state.beltOffset * size.height) % spacing
@@ -140,11 +131,10 @@ internal fun Belt(state: GameState, modifier: Modifier) {
             if (state.isFrozen) drawRect(Ice.copy(alpha = 0.35f))
             // 主題關把輸送帶染一層淡淡的顏色,一眼看出這關不一樣。
             if (state.theme != LevelTheme.NORMAL) {
-                drawRoundRect(
+                drawRect(
                     color = state.theme.color().copy(alpha = 0.12f),
                     topLeft = Offset(beltLeft, 0f),
                     size = Size(beltW, size.height),
-                    cornerRadius = CornerRadius(12f, 12f),
                 )
             }
         }
@@ -166,13 +156,13 @@ internal fun Belt(state: GameState, modifier: Modifier) {
         // 提示橫幅:剛進入主題關、以及凍結中,可以同時顯示。
         val banners = buildList {
             if (state.themeBanner > 0f) {
-                add(BannerSpec(state.theme.iconRes(), stringResource(state.theme.bannerRes()), state.theme.color()))
+                add(BannerSpec(state.theme.iconRes(), stringResource(state.theme.bannerRes()), state.theme.tone()))
             }
             if (state.noticeLeft > 0f) {
-                add(BannerSpec(R.drawable.ic_ui_shake, stringResource(R.string.banner_shuffled), Danger))
+                add(BannerSpec(R.drawable.px_ui_shake, stringResource(R.string.banner_shuffled), PixelTone.Orange))
             }
             if (state.isFrozen) {
-                add(BannerSpec(R.drawable.ic_skill_freeze, stringResource(R.string.banner_frozen, state.freezeLeft), Ice))
+                add(BannerSpec(R.drawable.px_skill_freeze, stringResource(R.string.banner_frozen, state.freezeLeft), PixelTone.Blue))
             }
         }
         if (banners.isNotEmpty()) {
@@ -181,85 +171,78 @@ internal fun Belt(state: GameState, modifier: Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                banners.forEach { Banner(it.icon, it.text, it.color) }
+                banners.forEach { Banner(it.icon, it.text, it.tone) }
             }
         }
     }
 }
 
-private class BannerSpec(val icon: Int, val text: String, val color: Color)
+private class BannerSpec(val icon: Int, val text: String, val tone: PixelTone)
 
 @Composable
-private fun Banner(icon: Int, text: String, color: Color) {
+private fun Banner(icon: Int, text: String, tone: PixelTone) {
     Row(
         modifier = Modifier
-            .shadow(4.dp, RoundedCornerShape(50))
-            .clip(RoundedCornerShape(50))
-            .background(color)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .ninePatch(tone.normal)
+            .padding(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        GameIcon(icon, Color.White, 20.dp)
+        GameIcon(icon, 32.dp)
         Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
 }
 
-/** 輸送帶上的一件物品:白色圓角卡片 + 陰影 + 各自的點綴色圖示,微微傾斜;最前面那件會輕輕跳動並有金框。 */
+/**
+ * 輸送帶上的一件物品:Kenney 的卡片(最前面那件是黃色、其餘灰白)+ 16x16 的物品圖;最前面那件會輕輕跳動。
+ * [cardRes] 可以指定別的底色,飛行動畫用它表示答對(黃)或答錯(橘)。
+ */
 @Composable
 internal fun ItemCard(
     item: BeltItem,
     isFront: Boolean,
     modifier: Modifier,
     animatePulse: Boolean = true,
-    frontBorder: Color = Gold,
+    cardRes: Int? = null,
     /** 大霧關卡:遠處的物品只顯示問號。 */
     fogged: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(Dimens.CardRadius)
-    val tilt = ((item.id * 37) % 13 - 6).toFloat() // -6°..+6°,每件固定,看起來像隨手放上去的
     val scale = if (isFront && animatePulse) rememberPulse() else 1f
-    // 特殊物品一眼就要認得出來:炸彈是深色卡片加紅框(不管在不在最前面),金色物品是金色漸層加星星徽章。
-    val background = when {
-        item.isBomb -> Brush.verticalGradient(listOf(Color(0xFF3A3D52), Color(0xFF22243A)))
-        item.golden -> Brush.verticalGradient(listOf(Color(0xFFFFEFB0), Color(0xFFFFC93D)))
-        else -> Brush.verticalGradient(listOf(Color.White, Color.White))
-    }
-    val border = when {
-        item.isBomb -> Danger
-        isFront -> frontBorder
-        else -> null
-    }
-    val iconTint = when {
-        item.isBomb -> Color(0xFFFF6B6B)
-        else -> item.type.accent().copy(alpha = if (isFront) 1f else 0.85f)
+    // 特殊物品要一眼認得出來:炸彈是深色卡片,金色物品是橘色卡片加星星徽章。
+    val res = cardRes ?: when {
+        item.isBomb -> PixelTone.Slate.normal
+        item.golden -> PixelTone.Orange.normal
+        isFront -> PixelTone.Yellow.normal
+        else -> PixelTone.Grey.normal
     }
     Box(
         modifier = modifier
             .size(Dimens.ItemSize)
             .graphicsLayer {
-                rotationZ = tilt
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(if (isFront) 10.dp else 4.dp, shape)
-            .clip(shape)
-            .background(background)
-            .then(if (border != null) Modifier.border(3.dp, border, shape) else Modifier),
+            .ninePatch(res),
         contentAlignment = Alignment.Center,
     ) {
         if (fogged) {
-            Text("?", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Ink.copy(alpha = 0.35f))
-        } else {
-            GameIcon(item.type.iconRes(), tint = iconTint, size = 38.dp)
-        }
-        if (item.golden && !fogged) {
-            GameIcon(
-                R.drawable.ic_ui_star,
-                tint = Color(0xFFB87800),
-                size = 18.dp,
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp),
+            Text(
+                "?",
+                fontSize = 30.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Ink.copy(alpha = 0.35f),
+                modifier = Modifier.padding(bottom = 6.dp),
             )
+        } else {
+            // 卡片下緣有立體陰影,物品圖往上抬一點才會在正面中央。
+            GameIcon(item.type.iconRes(), 48.dp, Modifier.padding(bottom = 6.dp))
+            if (item.golden) {
+                GameIcon(
+                    R.drawable.px_ui_star,
+                    size = 22.dp,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp),
+                )
+            }
         }
     }
 }

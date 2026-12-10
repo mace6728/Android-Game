@@ -64,14 +64,7 @@ fun LevelResultScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(24.dp))
-        Box(
-            Modifier
-                .size(88.dp)
-                .shadow(8.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(lerp(accent, Color.White, 0.2f), accent))),
-            contentAlignment = Alignment.Center,
-        ) { GameIcon(if (won) R.drawable.ic_ui_trophy else R.drawable.ic_ui_package, Color.White, 52.dp) }
+        GameIcon(if (won) R.drawable.px_ui_trophy else R.drawable.px_ui_package, 80.dp)
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(R.string.hud_level, def.number) + " · " + def.title(),
@@ -108,13 +101,8 @@ fun LevelResultScreen(
         }
         Spacer(Modifier.height(16.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PixelCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ResultRow(stringResource(R.string.result_stat_score), "${state.score}")
                 ResultRow(stringResource(R.string.over_stat_sorted), stringResource(R.string.over_sorted_value, state.sorted))
                 ResultRow(stringResource(R.string.over_stat_combo), "${state.maxCombo}")
@@ -125,48 +113,30 @@ fun LevelResultScreen(
         Spacer(Modifier.height(24.dp))
 
         if (won && !isLast) {
-            Button(
-                onClick = onNext,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                shape = RoundedCornerShape(30.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Success),
-            ) {
-                GameIcon(R.drawable.ic_ui_play, Color.White, 28.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.result_next), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            PixelButton(PixelTone.Green, onNext, Modifier.fillMaxWidth().height(72.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GameIcon(R.drawable.px_ui_play, 32.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.result_next), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onRetry,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(26.dp),
-            ) { Text(stringResource(R.string.result_retry), fontSize = 16.sp, color = Ink) }
+            Spacer(Modifier.height(10.dp))
+            PixelButton(PixelTone.Orange, onRetry, Modifier.fillMaxWidth().height(60.dp)) {
+                Text(stringResource(R.string.result_retry), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
         } else {
-            Button(
-                onClick = onRetry,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                shape = RoundedCornerShape(30.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = if (won) Success else def.color()),
-            ) {
-                GameIcon(R.drawable.ic_ui_replay, Color.White, 28.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.result_retry), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            PixelButton(if (won) PixelTone.Green else PixelTone.Orange, onRetry, Modifier.fillMaxWidth().height(72.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GameIcon(R.drawable.px_ui_replay, 32.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.result_retry), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = onSelect,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = RoundedCornerShape(26.dp),
-        ) { Text(stringResource(R.string.result_to_select), fontSize = 16.sp, color = Ink) }
+        Spacer(Modifier.height(10.dp))
+        PixelButton(PixelTone.Grey, onSelect, Modifier.fillMaxWidth().height(60.dp)) {
+            Text(stringResource(R.string.result_to_select), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
+        }
         Spacer(Modifier.height(16.dp))
     }
 }

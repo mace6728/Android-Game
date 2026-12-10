@@ -5,7 +5,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -17,9 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,14 +25,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -49,9 +44,11 @@ import com.example.campussupply.game.GameState
 import com.example.campussupply.ui.Danger
 import com.example.campussupply.ui.Dimens
 import com.example.campussupply.ui.GameIcon
-import com.example.campussupply.ui.color
 import com.example.campussupply.ui.iconRes
 import com.example.campussupply.ui.labelRes
+import com.example.campussupply.ui.ninePatch
+import com.example.campussupply.ui.rememberPixelPx
+import com.example.campussupply.ui.tone
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.delay
@@ -59,6 +56,7 @@ import kotlinx.coroutines.delay
 /** 下方一排分類箱(地點)。點哪個箱子,就把最前面的物品送去那裡。 */
 @Composable
 internal fun BinRow(state: GameState, showHint: Boolean, onSort: (Int) -> Unit, onBounds: (Int, Rect) -> Unit) {
+    val unit = rememberPixelPx()
     Row(
         Modifier
             .fillMaxWidth()
@@ -66,7 +64,6 @@ internal fun BinRow(state: GameState, showHint: Boolean, onSort: (Int) -> Unit, 
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         state.bins.forEachIndexed { index, category ->
-            val shape = RoundedCornerShape(18.dp)
             val interaction = remember { MutableInteractionSource() }
             val pressed by interaction.collectIsPressedAsState()
             val scale by animateFloatAsState(
@@ -93,7 +90,8 @@ internal fun BinRow(state: GameState, showHint: Boolean, onSort: (Int) -> Unit, 
                 fxProgress.animateTo(1f, tween(if (kind == BinFx.Wrong) 380 else 320, easing = LinearEasing))
             }
 
-            Column(
+            val tone = category.tone()
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -110,18 +108,18 @@ internal fun BinRow(state: GameState, showHint: Boolean, onSort: (Int) -> Unit, 
                         scaleY = scale * (1f + bump)
                         if (fxKind == BinFx.Wrong) translationX = shakeOffset(p, shakePx, cycles = 4)
                     }
-                    .shadow(6.dp, shape)
-                    .clip(shape)
-                    .background(
-                        Brush.verticalGradient(listOf(lerp(category.color(), Color.White, 0.2f), category.color())),
-                    )
+                    .ninePatch(if (pressed) tone.pressed else tone.normal)
                     .drawWithContent {
                         drawContent()
+                        // 回饋色只蓋在按鈕正面(扣掉邊框與下緣陰影),不蓋到像素外框。
+                        val u = unit.toFloat()
+                        val topLeft = Offset(3f * u, 3f * u)
+                        val area = Size(size.width - 6f * u, size.height - 8f * u)
                         val fade = 1f - fxProgress.value
                         when (fxKind) {
-                            BinFx.Hit -> drawRect(Color.White.copy(alpha = 0.45f * fade))
-                            BinFx.Hint -> drawRect(Color.White.copy(alpha = 0.35f * sin(fxProgress.value * PI.toFloat())))
-                            BinFx.Wrong -> drawRect(Danger.copy(alpha = 0.55f * fade))
+                            BinFx.Hit -> drawRect(Color.White.copy(alpha = 0.45f * fade), topLeft, area)
+                            BinFx.Hint -> drawRect(Color.White.copy(alpha = 0.35f * sin(fxProgress.value * PI.toFloat())), topLeft, area)
+                            BinFx.Wrong -> drawRect(Danger.copy(alpha = 0.55f * fade), topLeft, area)
                             BinFx.None -> Unit
                         }
                     }
@@ -132,19 +130,16 @@ internal fun BinRow(state: GameState, showHint: Boolean, onSort: (Int) -> Unit, 
                         indication = null,
                         onClickLabel = stringResource(R.string.a11y_bin_action),
                         role = Role.Button,
-                    ) { onSort(index) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                    ) { onSort(index) }
+                    // 按鈕下緣有立體陰影,內容往上抬一點才會在正面中央。
+                    .padding(bottom = 6.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.22f)),
-                    contentAlignment = Alignment.Center,
-                ) { GameIcon(category.iconRes(), Color.White, 28.dp) }
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(category.labelRes()), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    GameIcon(category.iconRes(), 48.dp)
+                    Spacer(Modifier.height(2.dp))
+                    Text(stringResource(category.labelRes()), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
             }
         }
     }

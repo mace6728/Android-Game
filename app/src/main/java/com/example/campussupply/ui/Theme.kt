@@ -20,8 +20,9 @@ val Gold = Color(0xFFF5B301)
 /** 共用的尺寸。可點的元件至少 [TouchTarget](Android 無障礙建議的 48dp)。 */
 object Dimens {
     val TouchTarget = 48.dp
-    val ItemSize = 60.dp
-    val BinRowHeight = 96.dp
+    /** 物品卡片的邊長:24 個素材像素 × 3dp;裡面放 16x16 的物品圖(48dp)。 */
+    val ItemSize = 72.dp
+    val BinRowHeight = 112.dp
     val CardRadius = 16.dp
 }
 
