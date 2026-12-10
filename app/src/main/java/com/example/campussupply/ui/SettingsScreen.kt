@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -28,6 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -62,10 +68,11 @@ fun SettingsScreen(
         // 標題列:返回鍵 + 標題
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PixelButton(PixelTone.Grey, onBack, Modifier.size(56.dp)) {
-                GameIcon(R.drawable.px_ui_back, 32.dp)
+                GameIcon(R.drawable.px_ui_back, 32.dp, contentDescription = stringResource(R.string.settings_back))
             }
             Text(
                 stringResource(R.string.settings_title),
+                modifier = Modifier.semantics { heading() },
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Ink,
@@ -133,7 +140,7 @@ fun SettingsScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable { confirmClear = true }
+                    .clickable(role = Role.Button) { confirmClear = true }
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -174,7 +181,7 @@ fun SettingsScreen(
 private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     PixelCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Accent)
+            Text(title, modifier = Modifier.semantics { heading() }, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Accent)
             content()
         }
     }
@@ -209,25 +216,28 @@ private fun SwitchRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) },
+            // 整列是一個開關:TalkBack 只會聚焦一次,念出標題、說明與開 / 關狀態。
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         RowHeader(icon, title, desc, Modifier.weight(1f))
-        PixelToggle(checked, onCheckedChange)
+        PixelToggle(checked, onCheckedChange = null)
     }
 }
 
 /** 單選的一排按鈕(難度、語言):選中是藍色,其餘是灰白色。 */
 @Composable
 private fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
             PixelButton(
                 tone = if (isSelected) PixelTone.Blue else PixelTone.Grey,
                 onClick = { onSelect(value) },
-                modifier = Modifier.weight(1f).height(52.dp),
+                modifier = Modifier.weight(1f).heightIn(min = Dimens.TouchTarget).height(52.dp),
+                role = Role.RadioButton,
+                selected = isSelected,
             ) {
                 Text(
                     label,

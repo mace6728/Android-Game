@@ -25,6 +25,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -111,6 +114,9 @@ internal fun PixelButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    role: Role = Role.Button,
+    /** 單選的選項才需要:告訴 TalkBack 這個按鈕目前有沒有被選中。 */
+    selected: Boolean? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -120,7 +126,14 @@ internal fun PixelButton(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.7f)
             .ninePatch(if (down) pressed else normal)
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
+            .then(if (selected != null) Modifier.semantics { this.selected = selected } else Modifier)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = role,
+                onClick = onClick,
+            )
             .padding(top = if (down) 3.dp else 0.dp, bottom = if (down) 0.dp else 6.dp),
         contentAlignment = Alignment.Center,
         content = content,
@@ -143,8 +156,10 @@ internal fun PixelButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    role: Role = Role.Button,
+    selected: Boolean? = null,
     content: @Composable BoxScope.() -> Unit,
-) = PixelButton(tone.normal, tone.pressed, onClick, modifier, enabled, content)
+) = PixelButton(tone.normal, tone.pressed, onClick, modifier, enabled, role, selected, content)
 
 /** 白底(或其他底色)的像素面板,內容自動留出邊框。 */
 @Composable
@@ -159,16 +174,27 @@ internal fun PixelCard(
     )
 }
 
-/** 開關:綠色 = 開,灰色 = 關,白色方塊在左右滑動。 */
+/**
+ * 開關:綠色 = 開,灰色 = 關,白色方塊在左右滑動。
+ * [onCheckedChange] 為 null 表示外層整列已經是開關(toggleable),這裡只負責畫面,不另外攔截點擊。
+ */
 @Composable
-internal fun PixelToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+internal fun PixelToggle(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(width = 66.dp, height = 42.dp)
             .ninePatch(if (checked) R.drawable.ui_btn_green else R.drawable.ui_panel_slate)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                onCheckedChange(!checked)
-            },
+            .then(
+                if (onCheckedChange != null) {
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Switch,
+                    ) { onCheckedChange(!checked) }
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Box(
             Modifier
@@ -191,13 +217,15 @@ fun GameIcon(
     size: Dp = 32.dp,
     modifier: Modifier = Modifier,
     grayed: Boolean = false,
+    /** 純裝飾時留空,讓 TalkBack 略過;單獨出現、有功能的圖示(例如按鈕)要提供說明。 */
+    contentDescription: String? = null,
 ) {
     val image = ImageBitmap.imageResource(res)
     val density = LocalDensity.current
     val snappedPx = (with(density) { size.toPx() } / 16f).roundToInt().coerceAtLeast(1) * 16
     Image(
         bitmap = image,
-        contentDescription = null,
+        contentDescription = contentDescription,
         modifier = modifier.size(with(density) { snappedPx.toDp() }),
         alpha = if (grayed) 0.55f else 1f,
         colorFilter = if (grayed) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,

@@ -17,14 +17,18 @@
 
     <!-- 主選單 -->
     <string name="start_subtitle">Campus Supply Line</string>
-    <string name="start_play">開始遊戲</string>
+    <string name="start_campaign">關卡模式</string>
+    <string name="start_endless">無盡模式</string>
+    <string name="start_stars_total">已獲得 %1$d / %2$d 顆星</string>
     <string name="start_settings">設定</string>
     <string name="howto_title">玩法</string>
     <string name="howto_sort">物品從輸送帶落下,點下方的地點,把最靠近底線的那一件送到正確的地方。</string>
-    <string name="howto_lives">分錯或讓物品掉過底線,都會扣 1 條命(共 3 條)。</string>
+    <string name="howto_campaign">關卡模式共 %1$d 關,每關有不同的目標與規則,過關拿星星並解鎖下一關。</string>
+    <string name="howto_lives">分錯或讓物品掉過底線,都會扣 1 條命(多數關卡 3 條)。</string>
     <string name="howto_combo">連續分對會累積連擊,分數倍率最高 ×5。</string>
     <string name="howto_skills">每分對 6 件可獲得技能:凍結時間、清場。</string>
-    <string name="leaderboard_title">本機排行榜(%1$s)</string>
+    <string name="howto_special">金色物品分對得 3 倍分數;炸彈不要點,讓它掉過底線就好。每隔一關還有特別的關卡主題。</string>
+    <string name="leaderboard_title">無盡模式排行榜(%1$s)</string>
     <string name="leaderboard_empty">還沒有紀錄,來當第一名吧!</string>
     <string name="leaderboard_row">%1$d.  %2$d 分</string>
 
@@ -32,7 +36,19 @@
     <string name="hud_level">第 %1$d 關</string>
     <string name="hud_best">最高 %1$d</string>
     <string name="hud_combo">連擊 %1$d  ×%2$d</string>
+    <string name="hud_level_theme">第 %1$d 關 · %2$s</string>
     <string name="banner_frozen">時間凍結 %1$.1f 秒</string>
+
+    <!-- 關卡主題 -->
+    <string name="theme_normal">一般關</string>
+    <string name="theme_rush">補給潮</string>
+    <string name="theme_bombs">炸彈警報</string>
+    <string name="theme_gold">黃金時段</string>
+    <string name="theme_focus">雙線快遞</string>
+    <string name="theme_rush_banner">補給潮!物品變得好密</string>
+    <string name="theme_bombs_banner">炸彈警報!別點炸彈,讓它掉過去</string>
+    <string name="theme_gold_banner">黃金時段!金色物品 ×3</string>
+    <string name="theme_focus_banner">雙線快遞!只有兩個地點,但更快</string>
     <string name="skill_button">%1$s ×%2$d</string>
     <string name="pause_title">暫停中</string>
     <string name="pause_resume">繼續</string>
@@ -69,9 +85,90 @@
     <string name="settings_difficulty">難度</string>
     <string name="settings_difficulty_desc">影響輸送帶速度與物品出現頻率,每個難度有各自的排行榜</string>
     <string name="settings_language_desc">立即切換介面語言</string>
-    <string name="settings_clear_scores">清除排行榜</string>
-    <string name="settings_clear_scores_desc">刪除所有難度的最高分紀錄</string>
-    <string name="settings_clear_confirm">確定要清除所有難度的排行榜嗎?這個動作無法復原。</string>
+    <string name="settings_clear_scores">清除紀錄</string>
+    <string name="settings_clear_scores_desc">刪除所有難度的排行榜與關卡星數</string>
+    <string name="settings_clear_confirm">確定要清除所有排行榜與關卡進度嗎?這個動作無法復原。</string>
     <string name="settings_clear_yes">清除</string>
     <string name="settings_cancel">取消</string>
+
+    <!-- 關卡模式 -->
+    <string name="select_title">選擇關卡</string>
+    <string name="select_locked">未解鎖</string>
+    <string name="goal_line">目標:%1$s</string>
+    <string name="goal_sort">分對 %1$d 件</string>
+    <string name="goal_survive">撐過 %1$d 秒</string>
+    <string name="goal_combo">連續分對 %1$d 件</string>
+    <string name="goal_score">拿到 %1$d 分</string>
+    <string name="hud_goal_progress">%1$s(%2$d / %3$d)</string>
+    <string name="intro_rules">本關規則</string>
+    <string name="intro_start">開始</string>
+    <string name="rule_lives_one">只有 1 條命,一個失誤就失敗</string>
+    <string name="rule_shuffle">每分對 %1$d 件,箱子就會換位置</string>
+    <string name="rule_fog">大霧:上方的物品看不清楚</string>
+    <string name="rule_redirect">%1$s的物品要改送%2$s</string>
+    <string name="rule_redirect_short">%1$s → %2$s</string>
+    <string name="banner_shuffled">箱子換位置了!</string>
+    <string name="result_clear_title">過關!</string>
+    <string name="result_fail_title">任務失敗</string>
+    <string name="result_all_clear">全部關卡通關,畢業快樂!</string>
+    <string name="result_stat_score">得分</string>
+    <string name="result_next">下一關</string>
+    <string name="result_retry">再玩一次</string>
+    <string name="result_to_select">回選關</string>
+
+    <string-array name="level_titles">
+        <item>新生報到</item>
+        <item>社團博覽會</item>
+        <item>宿舍大搬家</item>
+        <item>全員到齊</item>
+        <item>圖書館閉館</item>
+        <item>期中考週</item>
+        <item>完美送達</item>
+        <item>箱子大風吹</item>
+        <item>大霧來襲</item>
+        <item>反過來想</item>
+        <item>校慶衝刺</item>
+        <item>畢業典禮</item>
+    </string-array>
+    <string-array name="level_stories">
+        <item>從圖書館和餐廳開始,先熟悉怎麼送。</item>
+        <item>社團博覽會開張,多了一個地點。</item>
+        <item>這次沒有圖書館,換宿舍加入。</item>
+        <item>四個地點到齊,連續分對才算數。</item>
+        <item>圖書館整修中,書本和文具暫時改送宿舍。</item>
+        <item>考試前一週,包裹瘋狂湧入,撐過去!</item>
+        <item>只有 1 條命,一個失誤就得重來。</item>
+        <item>箱子會自己換位置,別憑記憶亂按。</item>
+        <item>起大霧了,遠處的東西要靠近才看得清。</item>
+        <item>餐廳的東西送社團,圖書館的東西送宿舍。</item>
+        <item>校慶人潮洶湧,靠連擊倍率衝高分。</item>
+        <item>最後一關:又快、箱子又會換位置,撐滿一分鐘。</item>
+    </string-array>
+
+    <!-- 無障礙(TalkBack 朗讀用) -->
+    <string name="a11y_pause">暫停</string>
+    <string name="a11y_score">分數 %1$d</string>
+    <string name="a11y_lives">剩下 %1$d 條命</string>
+    <string name="a11y_belt_front">最前面的物品:%1$s</string>
+    <string name="a11y_belt_empty">輸送帶是空的</string>
+    <string name="a11y_bin_action">把最前面的物品送到這裡</string>
+
+    <!-- 物品名稱(無障礙朗讀用) -->
+    <string name="item_book">書本</string>
+    <string name="item_notes">筆記</string>
+    <string name="item_pencil">鉛筆</string>
+    <string name="item_textbook">課本</string>
+    <string name="item_noodles">麵</string>
+    <string name="item_rice_bowl">飯</string>
+    <string name="item_burger">漢堡</string>
+    <string name="item_apple">蘋果</string>
+    <string name="item_soccer">足球</string>
+    <string name="item_music">音樂</string>
+    <string name="item_basketball">籃球</string>
+    <string name="item_palette">調色盤</string>
+    <string name="item_bed">床</string>
+    <string name="item_shirt">衣服</string>
+    <string name="item_laundry">洗衣</string>
+    <string name="item_toy">玩具</string>
+    <string name="item_bomb">炸彈</string>
 </resources>

@@ -21,19 +21,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campussupply.R
+import com.example.campussupply.game.CampaignProgress
 import com.example.campussupply.game.Category
 import com.example.campussupply.game.Difficulty
+import com.example.campussupply.game.Levels
 
 @Composable
 fun StartScreen(
     topScores: List<Int>,
     difficulty: Difficulty,
-    onStart: () -> Unit,
+    progress: CampaignProgress,
+    onCampaign: () -> Unit,
+    onEndless: () -> Unit,
     onSettings: () -> Unit,
 ) {
     Column(
@@ -53,6 +59,7 @@ fun StartScreen(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.app_name),
+                    modifier = Modifier.semantics { heading() },
                     fontSize = 30.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Ink,
@@ -82,11 +89,28 @@ fun StartScreen(
         }
         Spacer(Modifier.height(20.dp))
 
-        PixelButton(PixelTone.Green, onStart, Modifier.fillMaxWidth().height(72.dp)) {
+        PixelButton(PixelTone.Green, onCampaign, Modifier.fillMaxWidth().height(72.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GameIcon(R.drawable.px_ui_play, 32.dp)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.start_play), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                Text(stringResource(R.string.start_campaign), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            GameIcon(R.drawable.px_ui_star, 16.dp)
+            Text(
+                stringResource(R.string.start_stars_total, progress.totalStars, progress.maxStars),
+                fontSize = 13.sp,
+                color = Ink.copy(alpha = 0.7f),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        PixelButton(PixelTone.Orange, onEndless, Modifier.fillMaxWidth().height(60.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GameIcon(R.drawable.px_ui_fire, 32.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.start_endless), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -103,9 +127,11 @@ fun StartScreen(
             title = stringResource(R.string.howto_title),
             lines = listOf(
                 R.drawable.px_ui_package to stringResource(R.string.howto_sort),
+                R.drawable.px_ui_star to stringResource(R.string.howto_campaign, Levels.count),
                 R.drawable.px_ui_heart to stringResource(R.string.howto_lives),
                 R.drawable.px_ui_fire to stringResource(R.string.howto_combo),
                 R.drawable.px_skill_freeze to stringResource(R.string.howto_skills),
+                R.drawable.px_item_bomb to stringResource(R.string.howto_special),
             ),
         )
         Spacer(Modifier.height(12.dp))
@@ -126,7 +152,7 @@ private fun InfoCard(title: String, lines: List<Pair<Int?, String>>, titleIcon: 
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (titleIcon != null) GameIcon(titleIcon, 32.dp)
-                Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text(title, modifier = Modifier.semantics { heading() }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
             }
             lines.forEach { (icon, text) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

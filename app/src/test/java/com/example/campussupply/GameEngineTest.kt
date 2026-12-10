@@ -4,6 +4,8 @@ import com.example.campussupply.game.Category
 import com.example.campussupply.game.Difficulty
 import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameEvent
+import com.example.campussupply.game.ItemType
+import com.example.campussupply.game.LevelTheme
 import com.example.campussupply.game.Phase
 import com.example.campussupply.game.Skill
 import com.example.campussupply.game.SortResult
@@ -29,6 +31,13 @@ class GameEngineTest {
         val s = snapshot()
         val front = s.items.maxBy { it.y }
         return s.bins.indexOf(front.type.category)
+    }
+
+    /** 玩一步:最前面是一般物品就分對,是炸彈就不理它(讓它掉過去),輸送帶空了就推進時間。 */
+    private fun GameEngine.playStep() {
+        val s = snapshot()
+        val front = s.items.maxByOrNull { it.y }
+        if (front != null && !front.isBomb) sort(correctSlot()) else update(0.05f)
     }
 
     private fun GameEngine.wrongSlot(): Int {
@@ -149,7 +158,7 @@ class GameEngineTest {
         val e = engine()
         var guard = 0
         while (e.snapshot().level < 2 && guard++ < 10_000) {
-            if (e.snapshot().items.isNotEmpty()) e.sort(e.correctSlot()) else e.update(0.05f)
+            e.playStep()
         }
         val s = e.snapshot()
         assertEquals(2, s.level)
@@ -162,7 +171,7 @@ class GameEngineTest {
         val e = engine()
         var guard = 0
         while (e.snapshot().freezeCharges == 0 && guard++ < 10_000) {
-            if (e.snapshot().items.isNotEmpty()) e.sort(e.correctSlot()) else e.update(0.05f)
+            e.playStep()
         }
         assertEquals(1, e.snapshot().freezeCharges)
 
@@ -183,7 +192,7 @@ class GameEngineTest {
         // 賺到兩種技能:第一個是凍結,第二個是清場。
         var guard = 0
         while (e.snapshot().clearCharges == 0 && guard++ < 10_000) {
-            if (e.snapshot().items.isNotEmpty()) e.sort(e.correctSlot()) else e.update(0.05f)
+            e.playStep()
         }
         assertEquals(1, e.snapshot().clearCharges)
         // 讓輸送帶上累積至少兩件物品(第一件掉到底線前就會湊齊,不會漏接)
@@ -212,8 +221,7 @@ class GameEngineTest {
         var seen = e.snapshot().bins
         var guard = 0
         while (guard++ < 20_000 && e.snapshot().phase == Phase.Playing) {
-            e.update(0.05f)
-            if (e.snapshot().items.isNotEmpty()) e.sort(e.correctSlot())
+            e.playStep()
             val now = e.snapshot().bins
             assertEquals(seen, now.take(seen.size))
             seen = now
@@ -235,6 +243,187 @@ class GameEngineTest {
         val hard = frontYAfterHalfSecond(Difficulty.HARD)
         assertTrue(easy < normal)
         assertTrue(normal < hard)
+    }
+
+    // ---- 特殊物品 ----
+
+    @Test
+    fun `tapping a bomb costs a life and has no correct bin`() {
+        val e = engine()
+        e.spawnForTest(ItemType.BOMB)
+        val events = e.sort(0)
+        val s = e.snapshot()
+        assertTrue(GameEvent.Wrong in events)
+        assertEquals(GameEngine.START_LIVES - 1, s.lives)
+        assertEquals(0, s.combo)
+        assertEquals(-1, s.lastSort!!.correctSlot)
+        assertEquals(false, s.lastSort!!.correct)
+        assertEquals(0, s.lastSort!!.points)
+        assertTrue(s.items.isEmpty())
+    }
+
+    @Test
+    fun `a bomb that falls past the line is harmless`() {
+        val e = engine()
+        e.spawnForTest(ItemType.BOMB)
+        val events = mutableListOf<GameEvent>()
+        repeat(100) { events += e.update(0.05f) }
+        val s = e.snapshot()
+        assertEquals(GameEngine.START_LIVES, s.lives)
+        assertEquals(0, s.missed)
+        assertTrue(GameEvent.Missed !in events)
+        assertTrue(s.items.none { it.isBomb })
+    }
+
+    @Test
+    fun `bomb does not break an existing combo when it is ignored`() {
+        val e = engine()
+        e.waitForItem()
+        e.sort(e.correctSlot())
+        e.waitForItem()
+        e.sort(e.correctSlot())
+        assertEquals(2, e.snapshot().combo)
+        e.spawnForTest(ItemType.BOMB)
+        repeat(100) { e.update(0.01f) }
+        assertEquals(2, e.snapshot().combo)
+    }
+
+    @Test
+    fun `golden item scores triple when sorted correctly`() {
+        val e = engine()
+        e.spawnForTest(ItemType.BOOK, golden = true)
+        e.sort(e.snapshot().bins.indexOf(Category.LIBRARY))
+        val s = e.snapshot()
+        assertEquals(GameEngine.BASE_POINTS * GameEngine.GOLD_MULTIPLIER, s.score)
+        assertEquals(GameEngine.BASE_POINTS * GameEngine.GOLD_MULTIPLIER, s.lastSort!!.points)
+    }
+
+    @Test
+    fun `golden item sorted wrong is still just a mistake`() {
+        val e = engine()
+        e.spawnForTest(ItemType.BOOK, golden = true)
+        e.sort(e.snapshot().bins.indexOf(Category.CAFETERIA))
+        val s = e.snapshot()
+        assertEquals(0, s.score)
+        assertEquals(GameEngine.START_LIVES - 1, s.lives)
+    }
+
+    @Test
+    fun `clear skill only pays for ordinary items, not bombs`() {
+        val e = engine()
+        var guard = 0
+        while (e.snapshot().clearCharges == 0 && guard++ < 10_000) e.playStep()
+        e.spawnForTest(ItemType.BOMB)
+        e.spawnForTest(ItemType.BOOK)
+        val before = e.snapshot().score
+        val ordinary = e.snapshot().items.count { !it.isBomb }
+        assertTrue(e.snapshot().items.any { it.isBomb })
+        e.useSkill(Skill.CLEAR)
+        assertTrue(e.snapshot().items.isEmpty())
+        assertEquals(before + GameEngine.CLEAR_POINTS_PER_ITEM * ordinary, e.snapshot().score)
+    }
+
+    @Test
+    fun `no bombs or gold appear on level 1`() {
+        val e = engine()
+        repeat(1000) {
+            e.playStep()
+            val s = e.snapshot()
+            if (s.level == 1) assertTrue(s.items.none { it.isBomb || it.golden })
+        }
+    }
+
+    // ---- 關卡主題 ----
+
+    @Test
+    fun `themes start at level 3 and every other level is a normal breather`() {
+        val e = engine()
+        val bins = Category.entries
+        assertEquals(LevelTheme.NORMAL, e.nextTheme(1, bins))
+        assertEquals(LevelTheme.NORMAL, e.nextTheme(2, bins))
+        assertNotEquals(LevelTheme.NORMAL, e.nextTheme(3, bins))
+        assertEquals(LevelTheme.NORMAL, e.nextTheme(4, bins))
+        assertNotEquals(LevelTheme.NORMAL, e.nextTheme(5, bins))
+    }
+
+    @Test
+    fun `themes vary and never repeat back to back`() {
+        val e = engine()
+        val seen = mutableListOf<LevelTheme>()
+        for (level in 3..61 step 2) seen += e.nextTheme(level, Category.entries)
+        assertEquals(LevelTheme.entries.filter { it != LevelTheme.NORMAL }.toSet(), seen.toSet())
+        seen.zipWithNext().forEach { (a, b) -> assertNotEquals(a, b) }
+    }
+
+    @Test
+    fun `reaching level 3 starts a themed level with a banner, level 4 goes back to normal`() {
+        val e = engine()
+        var guard = 0
+        while (e.snapshot().level < 3 && guard++ < 10_000) e.playStep()
+        var s = e.snapshot()
+        assertEquals(3, s.level)
+        assertNotEquals(LevelTheme.NORMAL, s.theme)
+        assertTrue(s.themeBanner > 0f)
+
+        e.update(GameEngine.THEME_BANNER_SECONDS + 0.5f)
+        assertEquals(0f, e.snapshot().themeBanner, 0f)
+
+        guard = 0
+        while (e.snapshot().level < 4 && e.snapshot().phase == Phase.Playing && guard++ < 10_000) e.playStep()
+        s = e.snapshot()
+        if (s.level == 4) assertEquals(LevelTheme.NORMAL, s.theme)
+    }
+
+    @Test
+    fun `bomb alert theme spawns bombs`() {
+        val e = engine()
+        e.setThemeForTest(LevelTheme.BOMBS)
+        var bombs = 0
+        repeat(600) {
+            e.playStep()
+            if (e.snapshot().items.any { it.isBomb }) bombs++
+        }
+        assertTrue("炸彈警報應該會出現炸彈", bombs > 0)
+    }
+
+    @Test
+    fun `express run theme only spawns two categories`() {
+        val e = engine()
+        // 先升到有 4 個箱子再切換,才看得出「只剩兩個」。
+        var guard = 0
+        while (e.snapshot().bins.size < 4 && guard++ < 20_000) e.playStep()
+        assertEquals(4, e.snapshot().bins.size)
+        e.setThemeForTest(LevelTheme.FOCUS)
+        // 切換前已經在輸送帶上的物品是舊規則生成的,不算。
+        val old = e.snapshot().items.map { it.id }.toSet()
+        val level = e.snapshot().level
+        val seen = mutableSetOf<Category>()
+        // 只看這一關:升關後會抽新的主題,規則就變了。
+        var steps = 0
+        while (e.snapshot().level == level && e.snapshot().phase == Phase.Playing && steps++ < 800) {
+            e.playStep()
+            e.snapshot().items.filter { it.id !in old }.forEach { item -> item.type.category?.let { seen += it } }
+        }
+        assertTrue("seen=$seen", seen.size <= 2)
+        assertTrue(seen.isNotEmpty())
+    }
+
+    @Test
+    fun `golden hour theme makes gold items common`() {
+        val e = engine()
+        e.setThemeForTest(LevelTheme.GOLD)
+        // 第 1 關不會出現金色物品,所以先升到第 2 關。
+        var guard = 0
+        while (e.snapshot().level < 2 && guard++ < 10_000) e.playStep()
+        e.setThemeForTest(LevelTheme.GOLD)
+        var gold = 0
+        var total = 0
+        val counted = mutableSetOf<Int>()
+        repeat(900) {
+            e.playStep()
+            e.snapshot().items.forEach { if (counted.add(it.id)) { total++; if (it.golden) gold++ } }
+        }
+        assertTrue("gold=$gold total=$total", total > 0 && gold * 100 / total >= 15)
     }
 
     @Test

@@ -347,6 +347,54 @@ def ui_school():
     return g
 
 
+def item_bomb():
+    g = new_grid()
+    ellipse(g, 7.5, 9.5, 5.2, 5.2, "d")                         # 炸彈本體
+    shade(g, "d", "k", 3.2, 7.5, 9.5)
+    rect(g, 4, 7, 5, 8, "l")                                    # 左上亮部
+    px(g, 6, 6, "l")
+    rect(g, 7, 3, 9, 4, "A")                                    # 引信座
+    line(g, 10, 3, 12, 1, "n")                                  # 引信
+    px(g, 13, 1, "y")                                           # 火花
+    px(g, 14, 0, "z")
+    px(g, 12, 0, "o")
+    outline(g)
+    return g
+
+
+def ui_lock():
+    g = new_grid()
+    for y in range(2, 8):                                       # 鎖環
+        rect(g, 5, y, 6, y, "l")
+        rect(g, 9, y, 10, y, "l")
+    rect(g, 6, 2, 9, 3, "l")
+    rect(g, 3, 7, 12, 14, "y")                                  # 鎖身
+    rect(g, 11, 7, 12, 14, "Y")
+    rect(g, 3, 14, 12, 14, "Y")
+    rect(g, 3, 7, 12, 7, "z")
+    rect(g, 7, 9, 8, 11, "d")                                   # 鑰匙孔
+    rect(g, 7, 12, 8, 12, "d")
+    outline(g)
+    return g
+
+
+def ui_shipping():
+    g = new_grid()
+    rect(g, 1, 4, 9, 11, "w")                                   # 貨廂
+    rect(g, 1, 11, 9, 11, "l")
+    rect(g, 8, 4, 9, 11, "l")
+    rect(g, 1, 4, 9, 4, "l")
+    rect(g, 10, 6, 14, 11, "b")                                 # 車頭
+    rect(g, 10, 11, 14, 11, "B")
+    rect(g, 12, 7, 13, 8, "f")                                  # 車窗
+    ellipse(g, 4.5, 12, 1.8, 1.8, "d")                          # 輪子
+    ellipse(g, 11.5, 12, 1.8, 1.8, "d")
+    px(g, 4, 12, "l")
+    px(g, 11, 12, "l")
+    outline(g)
+    return g
+
+
 SPRITES = [
     ("cat_library", cat_library), ("cat_cafeteria", cat_cafeteria), ("cat_club", cat_club), ("cat_dorm", cat_dorm),
     ("skill_freeze", skill_freeze), ("skill_clear", skill_clear),
@@ -355,6 +403,7 @@ SPRITES = [
     ("ui_settings", ui_settings), ("ui_volume_on", ui_volume_on), ("ui_volume_off", ui_volume_off),
     ("ui_vibration", ui_vibration), ("ui_shake", ui_shake), ("ui_hint", ui_hint), ("ui_speed", ui_speed),
     ("ui_delete", ui_delete), ("ui_package", ui_package), ("ui_school", ui_school),
+    ("item_bomb", item_bomb), ("ui_lock", ui_lock), ("ui_shipping", ui_shipping),
 ]
 
 
