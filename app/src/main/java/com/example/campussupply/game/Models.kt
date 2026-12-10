@@ -12,7 +12,7 @@ enum class Category {
  * 輸送帶上的物品種類:每個物品屬於一個地點。
  * 圖示在 UI 層(ui/Icons.kt)對應,這裡保持純 Kotlin、不依賴 Android。
  */
-enum class ItemType(val category: Category) {
+enum class ItemType(val category: Category?) {
     BOOK(Category.LIBRARY),
     NOTES(Category.LIBRARY),
     PENCIL(Category.LIBRARY),
@@ -32,6 +32,9 @@ enum class ItemType(val category: Category) {
     SHIRT(Category.DORM),
     LAUNDRY(Category.DORM),
     TOY(Category.DORM),
+
+    /** 炸彈不屬於任何地點:點了任何箱子都會爆炸扣命,正確做法是不理它,讓它掉過分類線(不扣命)。 */
+    BOMB(null),
 }
 
 /** 輸送帶上的一件物品。[y] 為 0(帶子頂端)到 1(分類線)的正規化位置。 */
@@ -41,7 +44,37 @@ data class BeltItem(
     val y: Float,
     /** 水平位置 0..1,純粹視覺用,讓輸送帶看起來比較自然。 */
     val x: Float,
-)
+    /** 金色物品:照樣要分到自己的地點,分對的得分 ×[GameEngine.GOLD_MULTIPLIER]。 */
+    val golden: Boolean = false,
+) {
+    val isBomb: Boolean get() = type == ItemType.BOMB
+}
+
+/**
+ * 關卡主題:從第 3 關起,奇數關會輪流抽一種主題,偶數關回到一般節奏讓玩家喘口氣,
+ * 避免每一關都只是「更快一點」。參數都是倍率或機率,規則本身仍然只有「分類」。
+ */
+enum class LevelTheme(
+    val speedFactor: Float,
+    val spawnFactor: Float,
+    val goldChance: Float,
+    val bombChance: Float,
+) {
+    /** 一般關:偶爾出現金色物品;第 5 關起偶爾出現炸彈。 */
+    NORMAL(1f, 1f, 0.07f, 0f),
+
+    /** 補給潮:物品出現得很密,金色物品也比較多當作獎勵。 */
+    RUSH(1f, 0.6f, 0.15f, 0f),
+
+    /** 炸彈警報:炸彈頻繁出現,要忍住不點。 */
+    BOMBS(1f, 1f, 0.07f, 0.3f),
+
+    /** 黃金時段:很多金色物品,趁機衝分。 */
+    GOLD(0.9f, 1f, 0.35f, 0f),
+
+    /** 雙線快遞:物品只來自兩個地點,但速度更快。 */
+    FOCUS(1.2f, 1f, 0.10f, 0f),
+}
 
 /**
  * [Ready] 是關卡模式開場:顯示本關目標與規則,玩家按下開始才進入 [Playing]。
@@ -113,6 +146,10 @@ data class GameState(
     val clearCharges: Int = 0,
     /** 凍結剩餘秒數,>0 時輸送帶停止。 */
     val freezeLeft: Float = 0f,
+    /** 目前這一關的主題。 */
+    val theme: LevelTheme = LevelTheme.NORMAL,
+    /** 主題橫幅還要顯示幾秒(剛升關時 >0)。 */
+    val themeBanner: Float = 0f,
     val lastResult: SortResult = SortResult.None,
     val resultFlash: Float = 0f,
     /** 最近一次分類的動畫資料;沒分類過時為 null。 */

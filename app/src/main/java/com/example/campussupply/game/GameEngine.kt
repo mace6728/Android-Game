@@ -24,6 +24,18 @@ class GameEngine(private val random: Random = Random.Default) {
         const val MAX_MULTIPLIER = 5
         const val BASE_POINTS = 10
         const val CLEAR_POINTS_PER_ITEM = 5
+        const val GOLD_MULTIPLIER = 3
+        const val THEME_BANNER_SECONDS = 2.8f
+
+        /** 第 3 關起才有主題;之後每隔一關(奇數關)抽一次,偶數關是一般關。 */
+        const val FIRST_THEME_LEVEL = 3
+
+        /** 金色物品從第 2 關開始出現,炸彈在一般關從第 5 關開始偶爾出現。 */
+        const val FIRST_GOLD_LEVEL = 2
+        const val FIRST_BOMB_LEVEL = 5
+        const val BOMB_CHANCE_LATE = 0.05f
+
+        /** 關卡模式換箱子時,「箱子換位了」提示出現的秒數。 */
         const val NOTICE_SECONDS = 1.6f
 
         fun levelFor(sorted: Int) = 1 + sorted / SORTS_PER_LEVEL
@@ -40,7 +52,11 @@ class GameEngine(private val random: Random = Random.Default) {
     private var spawnTimer = 0.4f
     private var nextSkillIsFreeze = true
 
-    /** 目前的關卡(關卡模式);無盡模式為 null。 */
+    /** 上一次抽到的主題(避免連續兩次相同),以及「雙線快遞」這一關開放的兩個地點。只用在無盡模式。 */
+    private var lastTheme: LevelTheme? = null
+    private var focusBins: List<Category> = emptyList()
+
+    /** 目前的關卡(關卡模式);無盡模式為 null。關卡模式沒有主題、金色物品與炸彈。 */
     private var level: LevelDef? = null
 
     /** 分類動畫的流水號;reset 時刻意不歸零,讓 UI 永遠能分辨新舊。 */
@@ -57,6 +73,8 @@ class GameEngine(private val random: Random = Random.Default) {
         nextId = 0
         spawnTimer = 0.4f
         nextSkillIsFreeze = true
+        lastTheme = null
+        focusBins = emptyList()
     }
 
     /**
@@ -96,6 +114,7 @@ class GameEngine(private val random: Random = Random.Default) {
         val events = mutableListOf<GameEvent>()
         var s = state.copy(
             resultFlash = maxOf(0f, state.resultFlash - dt),
+            themeBanner = maxOf(0f, state.themeBanner - dt),
             noticeLeft = maxOf(0f, state.noticeLeft - dt),
         )
         if (s.resultFlash == 0f) s = s.copy(lastResult = SortResult.None)
@@ -107,14 +126,14 @@ class GameEngine(private val random: Random = Random.Default) {
         }
 
         // 移動物品
-        val speed = (level?.beltSpeed ?: beltSpeed(s.level)) * difficulty.speedFactor
+        val speed = (level?.beltSpeed ?: beltSpeed(s.level)) * difficulty.speedFactor * s.theme.speedFactor
         var items = s.items.map { it.copy(y = it.y + speed * dt) }
         s = s.copy(beltOffset = s.beltOffset + speed * dt, elapsed = s.elapsed + dt)
 
-        // 掉過分類線 = 漏接
-        val fallen = items.count { it.y >= 1f }
+        // 掉過分類線 = 漏接;炸彈掉過去則是安全的,悄悄消失。
+        val fallen = items.count { it.y >= 1f && !it.isBomb }
+        items = items.filter { it.y < 1f }
         if (fallen > 0) {
-            items = items.filter { it.y < 1f }
             s = s.copy(
                 lives = s.lives - fallen,
                 missed = s.missed + fallen,
@@ -129,8 +148,8 @@ class GameEngine(private val random: Random = Random.Default) {
         // 生成新物品
         spawnTimer -= dt
         if (spawnTimer <= 0f) {
-            spawnTimer += (level?.spawnInterval ?: spawnInterval(s.level)) * difficulty.spawnFactor
-            items = items + spawnItem(s.bins)
+            spawnTimer += (level?.spawnInterval ?: spawnInterval(s.level)) * difficulty.spawnFactor * s.theme.spawnFactor
+            items = items + spawnItem(s.level, s.theme, s.bins)
         }
 
         s = s.copy(items = items)
@@ -150,18 +169,20 @@ class GameEngine(private val random: Random = Random.Default) {
         val front = state.items.maxByOrNull { it.y } ?: return emptyList()
         val events = mutableListOf<GameEvent>()
         var s = state.copy(items = state.items.filterNot { it.id == front.id })
+        // 炸彈沒有正確的箱子(correctSlot = -1),點任何箱子都算答錯。
         // 關卡模式可能把某個地點改道到別的箱子,所以「正確的箱子」要看本關的規則。
-        val target = binFor(front.type.category)
-        val correctSlot = s.bins.indexOf(target)
-        val correct = target == s.bins[slot]
+        val target = front.type.category?.let { binFor(it) }
+        val correctSlot = if (target == null) -1 else s.bins.indexOf(target)
+        val correct = target != null && target == s.bins[slot]
         val pointsBefore = s.score
 
         if (correct) {
             val combo = s.combo + 1
             val multiplier = multiplierFor(combo)
             val sorted = s.sorted + 1
+            val goldBonus = if (front.golden) GOLD_MULTIPLIER else 1
             s = s.copy(
-                score = s.score + BASE_POINTS * multiplier,
+                score = s.score + BASE_POINTS * multiplier * goldBonus,
                 combo = combo,
                 maxCombo = maxOf(s.maxCombo, combo),
                 multiplier = multiplier,
@@ -173,10 +194,17 @@ class GameEngine(private val random: Random = Random.Default) {
 
             val def = level
             if (def == null) {
-                // 無盡模式:每分對 10 件升一關,並多開一個箱子。
+                // 無盡模式:每答對 10 件升一關,並多開一個箱子,奇數關還可能換上特別主題。
                 val newLevel = levelFor(sorted)
                 if (newLevel > s.level) {
-                    s = s.copy(level = newLevel, bins = withUnlockedBin(s.bins, newLevel))
+                    val bins = withUnlockedBin(s.bins, newLevel)
+                    val theme = nextTheme(newLevel, bins)
+                    s = s.copy(
+                        level = newLevel,
+                        bins = bins,
+                        theme = theme,
+                        themeBanner = if (theme == LevelTheme.NORMAL) 0f else THEME_BANNER_SECONDS,
+                    )
                     events += GameEvent.LevelUp
                 }
             } else if (def.shuffleEvery > 0 && sorted % def.shuffleEvery == 0) {
@@ -228,13 +256,15 @@ class GameEngine(private val random: Random = Random.Default) {
                 state = s.copy(freezeCharges = s.freezeCharges - 1, freezeLeft = FREEZE_SECONDS)
             }
             Skill.CLEAR -> {
+                // 清場連炸彈一起清掉,但只有一般物品算分。
+                val cleared = s.items.count { !it.isBomb }
                 if (s.clearCharges <= 0 || s.items.isEmpty()) return emptyList()
                 // 清場得到的分數也可能剛好達成「拿到 N 分」的目標。
                 state = finishIfGoalMet(
                     s.copy(
                         clearCharges = s.clearCharges - 1,
                         items = emptyList(),
-                        score = s.score + CLEAR_POINTS_PER_ITEM * s.items.size,
+                        score = s.score + CLEAR_POINTS_PER_ITEM * cleared,
                     ),
                     events,
                 )
@@ -263,14 +293,54 @@ class GameEngine(private val random: Random = Random.Default) {
         return if (shuffled == bins) bins.drop(1) + bins.first() else shuffled
     }
 
-    private fun spawnItem(bins: List<Category>): BeltItem {
-        val pool = level?.itemPool ?: ItemType.entries.filter { it.category in bins }
+    private fun spawnItem(levelNumber: Int, theme: LevelTheme, bins: List<Category>): BeltItem {
+        val x = 0.35f + random.nextFloat() * 0.3f
+        // 關卡模式:只從本關的物品池抽,沒有金色物品與炸彈。
+        level?.let { def ->
+            return BeltItem(id = nextId++, type = def.itemPool[random.nextInt(def.itemPool.size)], y = 0f, x = x)
+        }
+        val bombChance = when {
+            theme.bombChance > 0f -> theme.bombChance
+            theme == LevelTheme.NORMAL && levelNumber >= FIRST_BOMB_LEVEL -> BOMB_CHANCE_LATE
+            else -> 0f
+        }
+        if (random.nextFloat() < bombChance) {
+            return BeltItem(id = nextId++, type = ItemType.BOMB, y = 0f, x = x)
+        }
+        val open = if (theme == LevelTheme.FOCUS && focusBins.isNotEmpty()) focusBins else bins
+        val pool = ItemType.entries.filter { it.category != null && it.category in open }
+        val goldChance = if (levelNumber >= FIRST_GOLD_LEVEL) theme.goldChance else 0f
         return BeltItem(
             id = nextId++,
             type = pool[random.nextInt(pool.size)],
             y = 0f,
-            x = 0.35f + random.nextFloat() * 0.3f,
+            x = x,
+            golden = random.nextFloat() < goldChance,
         )
+    }
+
+    /**
+     * 決定第 [level] 關的主題:前兩關與偶數關是一般關(教學與喘息),
+     * 其餘奇數關從四種主題裡抽,不會連續兩次抽到同一種。
+     */
+    internal fun nextTheme(level: Int, bins: List<Category>): LevelTheme {
+        if (level < FIRST_THEME_LEVEL || level % 2 == 0) return LevelTheme.NORMAL
+        val options = LevelTheme.entries.filter { it != LevelTheme.NORMAL && it != lastTheme }
+        val theme = options[random.nextInt(options.size)]
+        lastTheme = theme
+        if (theme == LevelTheme.FOCUS) focusBins = bins.shuffled(random).take(2)
+        return theme
+    }
+
+    /** 測試用:直接在輸送帶中段放一件指定物品。 */
+    internal fun spawnForTest(type: ItemType, golden: Boolean = false) {
+        state = state.copy(items = state.items + BeltItem(nextId++, type, y = 0.5f, x = 0.5f, golden = golden))
+    }
+
+    /** 測試用:直接切換到某個主題(雙線快遞會從目前的箱子挑兩個地點)。 */
+    internal fun setThemeForTest(theme: LevelTheme) {
+        if (theme == LevelTheme.FOCUS) focusBins = state.bins.shuffled(random).take(2)
+        state = state.copy(theme = theme)
     }
 
     private fun withUnlockedBin(bins: List<Category>, level: Int): List<Category> {

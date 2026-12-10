@@ -45,7 +45,7 @@ class LevelEngineTest {
     private fun GameEngine.correctSlot(): Int {
         val s = snapshot()
         val front = s.items.maxBy { it.y }
-        return s.bins.indexOf(s.levelDef!!.binFor(front.type.category))
+        return s.bins.indexOf(s.levelDef!!.binFor(front.type.category!!))
     }
 
     private fun GameEngine.wrongSlot(): Int {
@@ -171,7 +171,7 @@ class LevelEngineTest {
         val seen = mutableSetOf<Category>()
         repeat(80) {
             e.waitForItem()
-            seen += e.snapshot().items.maxBy { it.y }.type.category
+            seen += e.snapshot().items.maxBy { it.y }.type.category!!
             e.sort(e.correctSlot())
         }
         assertEquals(setOf(L, C, K, D), seen)
@@ -260,10 +260,10 @@ class LevelEngineTest {
         Levels.all.forEach { d ->
             assertTrue("關卡 ${d.number} 沒有物品", d.itemPool.isNotEmpty())
             d.itemPool.forEach { item ->
-                assertTrue("關卡 ${d.number} 的 ${item.name} 沒有對應的箱子", d.binFor(item.category) in d.bins)
+                assertTrue("關卡 ${d.number} 的 ${item.name} 沒有對應的箱子", d.binFor(item.category!!) in d.bins)
             }
             d.bins.forEach { bin ->
-                assertTrue("關卡 ${d.number} 的 $bin 箱子永遠不會用到", d.itemPool.any { d.binFor(it.category) == bin })
+                assertTrue("關卡 ${d.number} 的 $bin 箱子永遠不會用到", d.itemPool.any { d.binFor(it.category!!) == bin })
             }
         }
     }
@@ -289,7 +289,7 @@ class LevelEngineTest {
                 val s = e.snapshot()
                 if (s.items.isNotEmpty()) {
                     val front = s.items.maxBy { it.y }
-                    e.sort(s.bins.indexOf(d.binFor(front.type.category)))
+                    e.sort(s.bins.indexOf(d.binFor(front.type.category!!)))
                 } else {
                     e.update(0.05f)
                 }

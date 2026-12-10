@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +42,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -73,17 +80,18 @@ fun SettingsScreen(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
                 Modifier
-                    .size(44.dp)
+                    .size(Dimens.TouchTarget)
                     .shadow(4.dp, CircleShape)
                     .clip(CircleShape)
                     .background(Color.White)
-                    .clickable(onClick = onBack),
+                    .clickable(role = Role.Button, onClick = onBack),
                 contentAlignment = Alignment.Center,
             ) {
-                GameIcon(R.drawable.ic_ui_back, Ink, 24.dp)
+                GameIcon(R.drawable.ic_ui_back, Ink, 24.dp, contentDescription = stringResource(R.string.settings_back))
             }
             Text(
                 stringResource(R.string.settings_title),
+                modifier = Modifier.semantics { heading() },
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Ink,
@@ -152,7 +160,7 @@ fun SettingsScreen(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable { confirmClear = true }
+                    .clickable(role = Role.Button) { confirmClear = true }
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -198,7 +206,7 @@ private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> U
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Accent)
+            Text(title, modifier = Modifier.semantics { heading() }, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Accent)
             content()
         }
     }
@@ -240,14 +248,15 @@ private fun SwitchRow(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable { onCheckedChange(!checked) },
+            // 整列是一個開關:TalkBack 只會聚焦一次,念出標題、說明與開 / 關狀態。
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         RowHeader(icon, title, desc, Modifier.weight(1f))
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(checkedTrackColor = Accent),
         )
     }
@@ -256,18 +265,18 @@ private fun SwitchRow(
 /** 單選的一排按鈕(難度、語言)。 */
 @Composable
 private fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
             val shape = RoundedCornerShape(14.dp)
             Box(
                 Modifier
                     .weight(1f)
-                    .height(44.dp)
+                    .heightIn(min = Dimens.TouchTarget)
                     .clip(shape)
                     .background(if (isSelected) Accent else Color.Transparent)
                     .border(2.dp, if (isSelected) Accent else Ink.copy(alpha = 0.18f), shape)
-                    .clickable { onSelect(value) },
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(value) }),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
