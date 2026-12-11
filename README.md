@@ -147,7 +147,7 @@ app/src/test/                        94 個單元測試:GameEngineTest(規則)�
   需要 AGP 9 / compileSdk 37 的 AndroidX 新版本先被排除,等做 AGP 9 遷移時再打開。
 
 發版前記得先調整 `app/build.gradle.kts` 的 `versionCode` / `versionName`。
-上架 Google Play 的完整流程見 [docs/RELEASE.md](docs/RELEASE.md),隱私權政策草稿見 [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md)。
+上架 Google Play 的完整流程見 [docs/RELEASE.md](docs/RELEASE.md),隱私權政策公開在 <https://mace6728.github.io/Android-Game/privacy/>(原始檔 [docs/privacy/index.html](docs/privacy/index.html))。
 
 ## 素材與版權
 
