@@ -162,4 +162,10 @@
     <string name="item_laundry">Laundry</string>
     <string name="item_toy">Toy</string>
     <string name="item_bomb">Bomb</string>
+    <string name="global_leaderboard_title">Global leaderboard (%1$s)</string>
+    <string name="global_leaderboard_loading">Loading…</string>
+    <string name="global_leaderboard_error">Can\'t connect right now. Please try again later.</string>
+    <string name="global_leaderboard_retry">Retry</string>
+    <string name="global_leaderboard_row">%1$d.  %2$s  %3$d pts</string>
+    <string name="global_leaderboard_me">← you</string>
 </resources>

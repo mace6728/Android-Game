@@ -1,6 +1,8 @@
 package com.example.campussupply
 
 import android.content.SharedPreferences
+import com.example.campussupply.data.GlobalEntry
+import com.example.campussupply.data.GlobalScores
 import com.example.campussupply.data.Analytics
 import com.example.campussupply.data.CampaignStore
 import com.example.campussupply.data.GameSettings
@@ -157,5 +159,26 @@ class FakeCampaignStore(initial: CampaignProgress = CampaignProgress()) : Campai
     override fun clearAll() {
         clearCount++
         progress = CampaignProgress()
+    }
+}
+
+/** 記憶體版的全球排行榜。[failing] 為 true 時每個操作都丟例外,模擬離線。 */
+class FakeGlobalScores(override val enabled: Boolean = true) : GlobalScores {
+    var failing = false
+    val submitted = mutableListOf<Pair<Int, Difficulty>>()
+    val board = mutableMapOf<Difficulty, List<GlobalEntry>>()
+
+    override suspend fun submit(score: Int, difficulty: Difficulty) {
+        if (failing) error("offline")
+        submitted += score to difficulty
+        val mine = board[difficulty].orEmpty().filterNot { it.isMe }
+        val best = board[difficulty].orEmpty().firstOrNull { it.isMe }?.score ?: 0
+        board[difficulty] = (mine + GlobalEntry("Player TEST", maxOf(best, score), isMe = true))
+            .sortedByDescending { it.score }
+    }
+
+    override suspend fun top(difficulty: Difficulty): List<GlobalEntry> {
+        if (failing) error("offline")
+        return board[difficulty].orEmpty()
     }
 }

@@ -1,14 +1,21 @@
 package com.example.campussupply
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.campussupply.data.Analytics
 import com.example.campussupply.data.AnalyticsEvent
 import com.example.campussupply.data.CampaignStore
 import com.example.campussupply.data.CampaignRepository
+import com.example.campussupply.data.CloudServices
+import com.example.campussupply.data.GlobalBoard
+import com.example.campussupply.data.GlobalScores
+import com.example.campussupply.data.NoGlobalScores
+import com.example.campussupply.data.createGlobalScores
 import com.example.campussupply.data.GameSettings
 import com.example.campussupply.data.ScoreRepository
 import com.example.campussupply.data.ScoreStore
@@ -28,6 +35,10 @@ import com.example.campussupply.game.Levels
 import com.example.campussupply.game.Phase
 import com.example.campussupply.game.Skill
 import com.example.campussupply.game.SortResult
+import com.example.campussupply.game.Difficulty
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -49,6 +60,9 @@ class GameViewModel(
     private val sound: SoundEffects,
     private val analytics: Analytics,
     private val engine: GameEngine = GameEngine(),
+    private val globalScores: GlobalScores = NoGlobalScores,
+    /** 雲端操作失敗時的紀錄方式;單元測試沒有 android.util.Log,所以可以換掉。 */
+    private val logCloudError: (String, Throwable) -> Unit = { message, e -> Log.w(TAG, message, e) },
 ) : ViewModel() {
 
     private val _settings = MutableStateFlow(settingsStore.load())
@@ -76,6 +90,13 @@ class GameViewModel(
     private val _topScores = MutableStateFlow(scores.topScores(_settings.value.difficulty))
     val topScores: StateFlow<List<Int>> = _topScores.asStateFlow()
 
+    /** 無盡模式的全球排行榜(Firebase);沒有設定 Firebase 時一直是 [GlobalBoard.Unavailable]。 */
+    private val _globalBoard = MutableStateFlow<GlobalBoard>(
+        if (globalScores.enabled) GlobalBoard.Loading else GlobalBoard.Unavailable,
+    )
+    val globalBoard: StateFlow<GlobalBoard> = _globalBoard.asStateFlow()
+    private var globalJob: Job? = null
+
     /** 給 UI 做觸覺回饋等一次性效果。 */
     private val _events = MutableSharedFlow<GameEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<GameEvent> = _events.asSharedFlow()
@@ -92,6 +113,7 @@ class GameViewModel(
     init {
         analytics.setUserProperty("difficulty", _settings.value.difficulty.name.lowercase())
         analytics.setUserProperty("language", _settings.value.language.tag)
+        refreshGlobalBoard()
     }
 
     /** 開始無盡模式。 */
@@ -235,6 +257,45 @@ class GameViewModel(
         sound.enabled = updated.soundOn
         _topScores.value = scores.topScores(updated.difficulty)
         trackSettingChanges(old, updated)
+        if (old.difficulty != updated.difficulty) refreshGlobalBoard()
+    }
+
+    /** 重新載入目前難度的全球排行榜。 */
+    fun refreshGlobalBoard() {
+        if (!globalScores.enabled) return
+        launchGlobal { }
+    }
+
+    /** 上傳無盡模式的分數(只在比雲端紀錄高時才會寫入),完成後重新整理排行榜。 */
+    private fun submitGlobalScore(score: Int, difficulty: Difficulty) {
+        if (!globalScores.enabled || score <= 0) return
+        launchGlobal {
+            try {
+                globalScores.submit(score, difficulty)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 離線等情況:本機紀錄已經存好,只是這次沒上傳到雲端。
+                logCloudError("Submitting global score failed", e)
+            }
+        }
+    }
+
+    /** 取消上一個雲端工作,先做 [before],再載入目前難度的排行榜。 */
+    private fun launchGlobal(before: suspend () -> Unit) {
+        globalJob?.cancel()
+        _globalBoard.value = GlobalBoard.Loading
+        globalJob = viewModelScope.launch {
+            before()
+            _globalBoard.value = try {
+                GlobalBoard.Ready(globalScores.top(_settings.value.difficulty))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logCloudError("Loading global leaderboard failed", e)
+                GlobalBoard.Error
+            }
+        }
     }
 
     private fun trackSettingChanges(old: GameSettings, new: GameSettings) {
@@ -307,6 +368,7 @@ class GameViewModel(
         _topScores.value = scores.topScores(gameDifficulty)
         val finished = finalState.copy(newRecord = record)
         trackGameOver(finished)
+        submitGlobalScore(finished.score, gameDifficulty)
         _screen.value = Screen.GameOver
         return finished
     }
@@ -366,19 +428,23 @@ class GameViewModel(
     }
 
     companion object {
+        private const val TAG = "GameViewModel"
+
         /** 單次 [tick] 最多推進的秒數。 */
         const val MAX_DT = 0.05f
 
-        /** 正式環境的組裝方式:用 SharedPreferences 與 ToneGenerator 的實作。 */
+        /** 正式環境的組裝方式:SharedPreferences、ToneGenerator,有 Firebase 設定檔時再加上雲端服務。 */
         fun factory(application: Application): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val prefs = gamePreferences(application)
+                val cloud = CloudServices(application)
                 GameViewModel(
                     scores = ScoreRepository(prefs),
                     campaign = CampaignRepository(prefs),
                     settingsStore = SettingsRepository(prefs),
                     sound = SoundPlayer(),
-                    analytics = createAnalytics(application),
+                    analytics = createAnalytics(application, cloud),
+                    globalScores = createGlobalScores(cloud),
                 )
             }
         }

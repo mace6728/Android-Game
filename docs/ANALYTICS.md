@@ -1,7 +1,10 @@
 # 玩家行為分析
 
-遊戲只透過 `data/Analytics.kt` 的 `Analytics` 介面送事件,預設實作 `LogcatAnalytics` 只寫到 Logcat
-(`adb logcat -s Analytics`),**沒有任何資料離開手機**。要看真實玩家的數據,再把實作換成 Firebase。
+遊戲只透過 `data/Analytics.kt` 的 `Analytics` 介面送事件:
+
+- 有 `app/google-services.json` 時用 `FirebaseAnalyticsAdapter`,事件送到 **Firebase Analytics**,
+  同時記成 **Crashlytics** 的麵包屑(當機報告裡看得到當機前玩家做了什麼)。
+- 沒有這個檔案時(CI、剛 clone 下來)用 `LogcatAnalytics`,只寫到 Logcat(`adb logcat -s Analytics`),**沒有任何資料離開手機**。
 
 ## 目前會送出的事件
 
@@ -29,68 +32,19 @@
 - **主題關卡**:比較 `level_up` 裡各 `theme` 的 `play_seconds` 差距,看哪種主題特別難。
 - **技能**:`freeze_used` / `clear_used` 長期為 0,代表玩家不知道或不需要這個技能。
 
-## 接上 Firebase
+## Firebase 設定
 
-1. 到 [Firebase Console](https://console.firebase.google.com) 建專案,新增 Android 應用程式
-   (套件名稱 `com.example.campussupply`),下載 `google-services.json` 放到 `app/`。
-2. 專案層級 `build.gradle.kts` 的 plugins 加上:
+程式碼已經接好(`data/CloudServices.kt`、`data/Analytics.kt`、`data/GlobalLeaderboard.kt`),只差專案設定檔:
 
-   ```kotlin
-   id("com.google.gms.google-services") version "4.4.2" apply false
-   ```
-
-3. `app/build.gradle.kts`:
-
-   ```kotlin
-   plugins {
-       // ...原本的
-       id("com.google.gms.google-services")
-   }
-
-   dependencies {
-       implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
-       implementation("com.google.firebase:firebase-analytics")
-       implementation("com.google.firebase:firebase-crashlytics") // 選用:收當機
-   }
-   ```
-
-4. 新增 `data/FirebaseAnalyticsAdapter.kt`:
-
-   ```kotlin
-   package com.example.campussupply.data
-
-   import android.content.Context
-   import android.os.Bundle
-   import com.google.firebase.analytics.FirebaseAnalytics
-
-   class FirebaseAnalyticsAdapter(context: Context) : Analytics {
-       private val firebase = FirebaseAnalytics.getInstance(context.applicationContext)
-
-       override fun log(event: String, params: Map<String, Any>) {
-           val bundle = Bundle()
-           params.forEach { (key, value) ->
-               when (value) {
-                   is Int -> bundle.putLong(key, value.toLong())
-                   is Long -> bundle.putLong(key, value)
-                   is Float -> bundle.putDouble(key, value.toDouble())
-                   is Double -> bundle.putDouble(key, value)
-                   else -> bundle.putString(key, value.toString())
-               }
-           }
-           firebase.logEvent(event, bundle)
-       }
-
-       override fun setUserProperty(name: String, value: String?) {
-           firebase.setUserProperty(name, value)
-       }
-   }
-   ```
-
-5. 把 `createAnalytics` 改成 `= FirebaseAnalyticsAdapter(context)`。
-6. 驗證:`adb shell setprop debug.firebase.analytics.app com.example.campussupply`,
+1. 到 [Firebase Console](https://console.firebase.google.com) 建專案,新增 Android 應用程式,
+   套件名稱要和 `app/build.gradle.kts` 的 `applicationId` 一致,下載 `google-services.json` 放到 `app/`(已在 `.gitignore`)。
+2. 啟用 **Authentication → 匿名登入**(全球排行榜用)、**Firestore**,並部署專案根目錄的 `firestore.rules`。
+3. 驗證:`adb shell setprop debug.firebase.analytics.app com.example.campussupply`,
    然後在 Firebase Console 的 **DebugView** 即時看事件。正式報表約有一天延遲。
-7. 在 Console 的 **自訂定義** 把想分析的參數(`level`、`death_cause`、`top_wrong_item`…)註冊成自訂維度 / 指標,
+4. 在 Console 的 **自訂定義** 把想分析的參數(`level`、`death_cause`、`top_wrong_item`…)註冊成自訂維度 / 指標,
    報表才看得到。
+
+GitHub Actions 的 release workflow 會從 `GOOGLE_SERVICES_JSON_BASE64` secret 還原這個檔案,見 [RELEASE.md](RELEASE.md)。
 
 ## 隱私
 

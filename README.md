@@ -74,7 +74,9 @@ app/src/main/java/com/example/campussupply/
 │   ├── Levels.kt          關卡模式:12 個 LevelDef、四種過關目標 Goal、星數進度 CampaignProgress
 │   └── GameEngine.kt      所有遊戲規則(無盡 + 關卡兩種模式,純 Kotlin,不依賴 Android,可單元測試)
 ├── data/
-│   ├── Analytics.kt       玩家行為事件的出口(預設只寫 Logcat,可接 Firebase,見 docs/ANALYTICS.md)
+│   ├── Analytics.kt       玩家行為事件的出口(有 Firebase 設定檔時送 Firebase Analytics,否則只寫 Logcat,見 docs/ANALYTICS.md)
+│   ├── CloudServices.kt   Firebase 入口(匿名登入、Crashlytics);沒有 google-services.json 時全部停用
+│   ├── GlobalLeaderboard.kt   無盡模式的 Firestore 全球排行榜
 │   ├── Stores.kt          ScoreStore / SettingsStore / CampaignStore / SoundEffects 介面(ViewModel 只依賴這些)
 │   ├── ScoreRepository.kt 各難度前 5 名高分
 │   ├── CampaignRepository.kt 關卡模式每關的最高星數
@@ -111,8 +113,11 @@ app/src/test/                        94 個單元測試:GameEngineTest(規則)�
 
 ## 建置與執行
 
-需要 Android Studio(Koala 以上)或 **JDK 17–21** 與 Android SDK 35。
-(專案用的 Gradle 8.10 還不支援 JDK 24 以上;如果系統預設是更新的 JDK,請把 `JAVA_HOME` 指到 JDK 17 或 21。)
+需要 Android Studio(Narwhal 以上)或 **JDK 17–21** 與 Android SDK 36。
+(專案用的 Gradle 8.14 還不支援 JDK 25;如果系統預設是更新的 JDK,請把 `JAVA_HOME` 指到 JDK 17 或 21。)
+
+雲端功能(Firebase Analytics、Crashlytics、全球排行榜)需要把自己 Firebase 專案的 `google-services.json` 放到 `app/`;
+沒有這個檔案時 App 照樣能建置、離線遊玩,雲端功能自動停用。設定方式見 [docs/ANALYTICS.md](docs/ANALYTICS.md)。
 
 ```bash
 ./gradlew testDebugUnitTest   # 單元測試
@@ -124,22 +129,25 @@ app/src/test/                        94 個單元測試:GameEngineTest(規則)�
 或直接用 Android Studio 開啟專案資料夾,按 Run。minSdk 24。第一次建置時 Android Studio 會自動產生 `local.properties`(SDK 路徑,已被 git 忽略)。
 
 關於 release 版:`allowBackup` 已關閉(排行榜與設定不會被雲端備份或搬到新手機);
-`applicationId` 仍是範例用的 `com.example.campussupply`,真的要上架前需要改成自己的。
+`applicationId` 仍是範例用的 `com.example.campussupply`,上架前必須改成正式的(見 docs/RELEASE.md)。
 
 ## CI / CD
 
 使用 GitHub Actions(`.github/workflows/`):
 
 - **CI**(`ci.yml`):push 到 `main` 與每個 Pull Request 都會跑單元測試 + `assembleDebug`(產出 debug APK 可從該次 run 的 Artifacts 下載),以及另一個 job 跑 Android lint。
-- **Release**(`release.yml`):推送 `v*` 標籤即自動建置 APK 並建立 GitHub Release:
+- **Release**(`release.yml`):推送 `v*` 標籤即自動建置 APK、上架用的 AAB,並建立 GitHub Release:
   ```bash
   git tag v1.0.1 && git push origin v1.0.1
   ```
   若 repo 設定了 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 四個 Secrets,發佈的是簽章的 release APK;沒設定則退而發佈 debug APK。
+  另外設定 `GOOGLE_SERVICES_JSON_BASE64`(`app/google-services.json` 的 base64)時,發佈的版本才會啟用 Firebase。
   產生 keystore 並轉成 base64:`keytool -genkeypair -v -keystore release.jks -alias campus -keyalg RSA -keysize 2048 -validity 10000` 然後 `base64 -w0 release.jks`。**keystore 本身不要提交進 repo。**
-- **Dependabot**(`dependabot.yml`):每週檢查 GitHub Actions 與 Gradle 依賴更新。
+- **Dependabot**(`dependabot.yml`):每週檢查 GitHub Actions 與 Gradle 依賴更新,各合併成一個 PR。
+  需要 AGP 9 / compileSdk 37 的 AndroidX 新版本先被排除,等做 AGP 9 遷移時再打開。
 
 發版前記得先調整 `app/build.gradle.kts` 的 `versionCode` / `versionName`。
+上架 Google Play 的完整流程見 [docs/RELEASE.md](docs/RELEASE.md),隱私權政策草稿見 [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md)。
 
 ## 素材與版權
 

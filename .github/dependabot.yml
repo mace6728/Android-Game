@@ -4,7 +4,31 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
   - package-ecosystem: gradle
     directory: /
     schedule:
       interval: weekly
+    # 每週合併成一個 PR,不要一個套件一個 PR。
+    groups:
+      gradle-dependencies:
+        patterns: ["*"]
+    ignore:
+      # 以下版本要求 AGP 9.1 與 compileSdk 37,在目前的 AGP 8.13 上一定建置失敗。
+      # 做 AGP 9 遷移時再把這些規則拿掉(見 gradle/libs.versions.toml 開頭的說明)。
+      - dependency-name: "com.android.application"
+        versions: [">= 9.0.0"]
+      - dependency-name: "androidx.core:core-ktx"
+        versions: [">= 1.18.0"]
+      - dependency-name: "androidx.activity:activity-compose"
+        versions: [">= 1.13.0"]
+      - dependency-name: "androidx.lifecycle:*"
+        versions: [">= 2.11.0"]
+      - dependency-name: "androidx.compose:compose-bom"
+        versions: [">= 2026.0.0"]
+      # Gradle 9 需要 AGP 9。
+      - dependency-name: "gradle"
+        versions: [">= 9.0.0"]

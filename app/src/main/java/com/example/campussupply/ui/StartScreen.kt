@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campussupply.R
+import com.example.campussupply.data.GlobalBoard
 import com.example.campussupply.game.CampaignProgress
 import com.example.campussupply.game.Category
 import com.example.campussupply.game.Difficulty
@@ -38,9 +39,11 @@ fun StartScreen(
     topScores: List<Int>,
     difficulty: Difficulty,
     progress: CampaignProgress,
+    globalBoard: GlobalBoard,
     onCampaign: () -> Unit,
     onEndless: () -> Unit,
     onSettings: () -> Unit,
+    onRefreshGlobal: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -141,6 +144,10 @@ fun StartScreen(
             lines = if (topScores.isEmpty()) listOf(null to stringResource(R.string.leaderboard_empty))
             else topScores.mapIndexed { i, s -> null to stringResource(R.string.leaderboard_row, i + 1, s) },
         )
+        if (globalBoard != GlobalBoard.Unavailable) {
+            Spacer(Modifier.height(12.dp))
+            GlobalBoardCard(globalBoard, difficulty, onRefreshGlobal)
+        }
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -162,4 +169,52 @@ private fun InfoCard(title: String, lines: List<Pair<Int?, String>>, titleIcon: 
             }
         }
     }
+}
+
+/** 無盡模式的全球排行榜(Firebase)。沒有設定 Firebase 時整張卡片不顯示。 */
+@Composable
+private fun GlobalBoardCard(board: GlobalBoard, difficulty: Difficulty, onRetry: () -> Unit) {
+    PixelCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GameIcon(R.drawable.px_ui_trophy, 32.dp)
+                Text(
+                    stringResource(R.string.global_leaderboard_title, stringResource(difficulty.labelRes())),
+                    modifier = Modifier.semantics { heading() },
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink,
+                )
+            }
+            when (board) {
+                GlobalBoard.Unavailable -> Unit
+                GlobalBoard.Loading -> BoardLine(stringResource(R.string.global_leaderboard_loading))
+                GlobalBoard.Error -> {
+                    BoardLine(stringResource(R.string.global_leaderboard_error))
+                    PixelButton(PixelTone.Grey, onRetry, Modifier.width(140.dp).height(48.dp)) {
+                        Text(stringResource(R.string.global_leaderboard_retry), color = Ink, fontWeight = FontWeight.Bold)
+                    }
+                }
+                is GlobalBoard.Ready ->
+                    if (board.entries.isEmpty()) BoardLine(stringResource(R.string.leaderboard_empty))
+                    else board.entries.forEachIndexed { i, e ->
+                        val row = stringResource(R.string.global_leaderboard_row, i + 1, e.name, e.score)
+                        BoardLine(
+                            if (e.isMe) row + "  " + stringResource(R.string.global_leaderboard_me) else row,
+                            highlight = e.isMe,
+                        )
+                    }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoardLine(text: String, highlight: Boolean = false) {
+    Text(
+        text,
+        fontSize = 14.sp,
+        fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal,
+        color = if (highlight) Category.LIBRARY.color() else Ink.copy(alpha = 0.85f),
+    )
 }
