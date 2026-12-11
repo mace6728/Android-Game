@@ -16,7 +16,7 @@
 | Firebase：Analytics、Crashlytics、匿名登入、無盡模式全球排行榜 | ✅ 程式已接好，需要 `google-services.json` |
 | GitHub Actions 推 `v*` 標籤 → 簽章的 APK + AAB | ✅ 需要設定 Secrets |
 | applicationId：`io.github.mace6728.campusrush`（上架後不能改；Firebase 註冊 App 時填這個） | ✅ |
-| **隱私權政策公開網址**（草稿見 [PRIVACY_POLICY.md](PRIVACY_POLICY.md)） | ⏳ 待決定 |
+| 隱私權政策：<https://mace6728.github.io/Android-Game/privacy/>（原始檔 [`privacy/index.html`](privacy/index.html)，GitHub Pages 從 main 的 `docs/` 發布） | ✅ 需開啟 GitHub Pages |
 | 上傳金鑰、Firebase 專案、Play Console 帳號 | ⏳ 需本人操作 |
 
 ## 1. 建置環境
@@ -85,7 +85,7 @@ $env:ANDROID_KEY_PASSWORD = "..."
 
 1. 建立應用程式，預設語言選「中文（台灣）」，再加英文商店資訊。
 2. **應用程式內容**：
-   - 隱私權政策：填公開網址。
+   - 隱私權政策：填 `https://mace6728.github.io/Android-Game/privacy/`。
    - 廣告：無。
    - 應用程式存取權：不需要登入（匿名登入是自動的）。
    - 內容分級：填問卷（無暴力；排行榜只顯示系統產生的名稱，玩家不能輸入文字）。
