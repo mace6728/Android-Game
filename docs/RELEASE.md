@@ -15,7 +15,7 @@
 | 平板、折疊機（Android 16 會忽略「固定直向」）：內容最寬 640dp、置中 | ✅ |
 | Firebase：Analytics、Crashlytics、匿名登入、無盡模式全球排行榜 | ✅ 程式已接好，需要 `google-services.json` |
 | GitHub Actions 推 `v*` 標籤 → 簽章的 APK + AAB | ✅ 需要設定 Secrets |
-| **正式的 applicationId**（目前是 `com.example.campussupply`，Play 不接受） | ⏳ 待決定 |
+| applicationId：`io.github.mace6728.campusrush`（上架後不能改；Firebase 註冊 App 時填這個） | ✅ |
 | **隱私權政策公開網址**（草稿見 [PRIVACY_POLICY.md](PRIVACY_POLICY.md)） | ⏳ 待決定 |
 | 上傳金鑰、Firebase 專案、Play Console 帳號 | ⏳ 需本人操作 |
 
@@ -28,7 +28,7 @@
 
 ## 2. Firebase（需本人操作）
 
-1. 在 Firebase Console 建專案、註冊 Android App，**套件名稱必須和最終的 applicationId 一致**（所以要先決定 applicationId）。
+1. 在 Firebase Console 建專案、註冊 Android App，**套件名稱填 `io.github.mace6728.campusrush`**（必須和 applicationId 一致）。
 2. 下載 `google-services.json` 放到 `app/`（已在 `.gitignore`，不會被 commit）。
 3. 啟用 **Authentication → 匿名登入** 與 **Firestore**。
 4. 部署 Firestore 規則：`firebase deploy --only firestore:rules`（需要 Firebase CLI），或把專案根目錄 `firestore.rules` 的內容貼到 Console 的 Firestore → 規則。
@@ -65,7 +65,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-GitHub Release 會附上 `CampusSupplyLine-v1.0.0.aab`，上傳到 Play Console 的就是它。
+GitHub Release 會附上 `CampusRush-v1.0.0.aab`，上傳到 Play Console 的就是它。
 
 ### 在本機
 

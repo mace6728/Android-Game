@@ -39,7 +39,7 @@
 1. 到 [Firebase Console](https://console.firebase.google.com) 建專案,新增 Android 應用程式,
    套件名稱要和 `app/build.gradle.kts` 的 `applicationId` 一致,下載 `google-services.json` 放到 `app/`(已在 `.gitignore`)。
 2. 啟用 **Authentication → 匿名登入**(全球排行榜用)、**Firestore**,並部署專案根目錄的 `firestore.rules`。
-3. 驗證:`adb shell setprop debug.firebase.analytics.app com.example.campussupply`,
+3. 驗證:`adb shell setprop debug.firebase.analytics.app io.github.mace6728.campusrush`,
    然後在 Firebase Console 的 **DebugView** 即時看事件。正式報表約有一天延遲。
 4. 在 Console 的 **自訂定義** 把想分析的參數(`level`、`death_cause`、`top_wrong_item`…)註冊成自訂維度 / 指標,
    報表才看得到。

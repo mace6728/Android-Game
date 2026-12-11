@@ -1,4 +1,4 @@
-# 校園分類大作戰 (Campus Supply Line)
+# Campus Rush
 
 Kotlin + Jetpack Compose 期末作業。致敬 Whitehouse Arcade 上的 **Supply Line**(分類/輸送帶玩法),
 **只借用玩法**,主題、文字與音效皆為原創:校園裡的包裹與物品要送到正確的地點。美術是**像素風**:物品與圖示為自己畫的 16x16 像素圖,按鈕與面板使用 CC0 的 Kenney Pixel UI Pack(見文末「素材與版權」)。
@@ -129,7 +129,7 @@ app/src/test/                        94 個單元測試:GameEngineTest(規則)�
 或直接用 Android Studio 開啟專案資料夾,按 Run。minSdk 24。第一次建置時 Android Studio 會自動產生 `local.properties`(SDK 路徑,已被 git 忽略)。
 
 關於 release 版:`allowBackup` 已關閉(排行榜與設定不會被雲端備份或搬到新手機);
-`applicationId` 仍是範例用的 `com.example.campussupply`,上架前必須改成正式的(見 docs/RELEASE.md)。
+`applicationId` 是 `io.github.mace6728.campusrush`(上架後不能再改;程式內部的 package 仍是 `com.example.campussupply`,玩家看不到)。
 
 ## CI / CD
 
