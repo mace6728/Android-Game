@@ -141,7 +141,7 @@ internal fun PixelButton(
 }
 
 /** 常用按鈕色。 */
-internal enum class PixelTone(@DrawableRes val normal: Int, @DrawableRes val pressed: Int) {
+internal enum class PixelTone(@param:DrawableRes val normal: Int, @param:DrawableRes val pressed: Int) {
     Blue(R.drawable.ui_btn_blue, R.drawable.ui_btn_blue_pressed),
     Green(R.drawable.ui_btn_green, R.drawable.ui_btn_green_pressed),
     Orange(R.drawable.ui_btn_orange, R.drawable.ui_btn_orange_pressed),

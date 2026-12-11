@@ -1,0 +1,36 @@
+rules_version = '2';
+
+// 全球排行榜:每個難度一個 collection,文件 ID = 玩家的匿名 uid。
+// 任何人可讀;玩家只能建立/更新自己的那一筆,且分數只能變高。
+// 注意:分數由 client 回報,這只能擋掉亂寫別人的資料,擋不了修改過的 client 謊報分數。
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function validEntry(data) {
+      return data.keys().hasOnly(['score', 'name', 'updatedAt'])
+        && data.score is int
+        && data.score > 0
+        && data.score < 10000000
+        && data.name is string
+        && data.name.size() <= 24
+        && data.updatedAt == request.time;
+    }
+
+    match /{board}/{uid} {
+      allow read: if board in ['leaderboard_easy', 'leaderboard_normal', 'leaderboard_hard'];
+
+      allow create: if board in ['leaderboard_easy', 'leaderboard_normal', 'leaderboard_hard']
+        && request.auth != null
+        && request.auth.uid == uid
+        && validEntry(request.resource.data);
+
+      allow update: if board in ['leaderboard_easy', 'leaderboard_normal', 'leaderboard_hard']
+        && request.auth != null
+        && request.auth.uid == uid
+        && validEntry(request.resource.data)
+        && request.resource.data.score > resource.data.score;
+
+      allow delete: if false;
+    }
+  }
+}

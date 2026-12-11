@@ -257,8 +257,8 @@ class GameEngineTest {
         assertEquals(GameEngine.START_LIVES - 1, s.lives)
         assertEquals(0, s.combo)
         assertEquals(-1, s.lastSort!!.correctSlot)
-        assertEquals(false, s.lastSort!!.correct)
-        assertEquals(0, s.lastSort!!.points)
+        assertEquals(false, s.lastSort.correct)
+        assertEquals(0, s.lastSort.points)
         assertTrue(s.items.isEmpty())
     }
 

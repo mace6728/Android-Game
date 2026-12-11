@@ -10,3 +10,9 @@
 app/build/
 *.apk
 *.zip
+
+# Firebase 專案設定與上架簽章金鑰,不進版控
+/app/google-services.json
+keystore.properties
+*.jks
+*.keystore

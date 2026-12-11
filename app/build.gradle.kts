@@ -4,16 +4,24 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// google-services.json 含有 Firebase 專案的設定,不進版控(見 .gitignore、docs/RELEASE.md)。
+// 沒有這個檔案時(例如 CI、剛 clone 下來)略過 Firebase 外掛:App 照樣能編譯、離線遊玩,雲端功能自動停用(見 data/CloudServices.kt)。
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 android {
     namespace = "com.example.campussupply"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.campussupply"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
+        // 每次上傳到 Play Console 都必須遞增 versionCode。
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
     }
 
     // 只有 CI 的 release workflow 會提供這些環境變數;本機與一般 build 不受影響。
@@ -46,11 +54,18 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
+    }
+    bundle {
+        // 語言可以在 App 內即時切換,所以 AAB 不能依語言拆分,否則從 Play 安裝後切換語言會找不到另一種語言的文字。
+        language { enableSplit = false }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
@@ -67,6 +82,13 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

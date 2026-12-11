@@ -171,4 +171,10 @@
     <string name="item_laundry">洗衣</string>
     <string name="item_toy">玩具</string>
     <string name="item_bomb">炸彈</string>
+    <string name="global_leaderboard_title">全球排行榜(%1$s)</string>
+    <string name="global_leaderboard_loading">載入中…</string>
+    <string name="global_leaderboard_error">暫時無法連線,請稍後再試。</string>
+    <string name="global_leaderboard_retry">重試</string>
+    <string name="global_leaderboard_row">%1$d.  %2$s  %3$d 分</string>
+    <string name="global_leaderboard_me">← 你</string>
 </resources>

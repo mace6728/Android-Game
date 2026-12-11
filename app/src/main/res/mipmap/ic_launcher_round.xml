@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 7.x(API 24/25)沒有自適應圖示,用這個傳統圖示;8.0 以上改用 mipmap-anydpi-v26。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/ic_launcher_background" />
+        </shape>
+    </item>
+    <item android:bottom="10dp" android:left="10dp" android:right="10dp" android:top="10dp">
+        <bitmap
+            android:filter="false"
+            android:src="@drawable/px_ui_school" />
+    </item>
+</layer-list>

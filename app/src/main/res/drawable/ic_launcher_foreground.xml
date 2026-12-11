@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自適應圖示前景:開始畫面的 16x16 校舍像素圖,置中於 66dp 安全區內;filter=false 讓放大後保持銳利的像素邊。 -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:inset="28%">
+    <bitmap
+        android:filter="false"
+        android:src="@drawable/px_ui_school" />
+</inset>

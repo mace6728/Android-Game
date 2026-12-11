@@ -1,11 +1,14 @@
 package com.example.campussupply.data
 
 import android.content.Context
+import android.os.Bundle
 import android.util.Log
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 
 /**
  * 玩家行為分析的出口。遊戲只認這個介面,不直接依賴任何 SDK,
- * 所以要接 Firebase / GameAnalytics 時只需要換掉 [createAnalytics] 的實作(見 docs/ANALYTICS.md)。
+ * 有 Firebase 設定檔時用 [FirebaseAnalyticsAdapter],沒有時用 [LogcatAnalytics](見 docs/ANALYTICS.md)。
  *
  * 命名規則(同 Firebase):事件與參數名稱用英文小寫加底線、不超過 40 字;
  * 參數值只放字串或數字,不放任何個資。
@@ -44,6 +47,40 @@ class LogcatAnalytics : Analytics {
     }
 }
 
-/** 換成 Firebase 等實作時改這一行。 */
-@Suppress("UNUSED_PARAMETER")
-fun createAnalytics(context: Context): Analytics = LogcatAnalytics()
+/**
+ * Firebase Analytics 版本。事件同時記成 Crashlytics 的麵包屑,當機報告裡就看得到當機前玩家做了什麼。
+ * 參數值只接受字串與數字(Firebase 的限制),其他型別轉成字串。
+ */
+class FirebaseAnalyticsAdapter(context: Context) : Analytics {
+    private val firebase = FirebaseAnalytics.getInstance(context.applicationContext)
+    private val crashlytics = FirebaseCrashlytics.getInstance()
+
+    override fun log(event: String, params: Map<String, Any>) {
+        firebase.logEvent(event, toBundle(params))
+        crashlytics.log("$event $params")
+    }
+
+    override fun setUserProperty(name: String, value: String?) {
+        firebase.setUserProperty(name, value)
+        crashlytics.setCustomKey(name, value.orEmpty())
+    }
+
+    internal companion object {
+        fun toBundle(params: Map<String, Any>) = Bundle().apply {
+            params.forEach { (key, value) ->
+                when (value) {
+                    is Int -> putLong(key, value.toLong())
+                    is Long -> putLong(key, value)
+                    is Float -> putDouble(key, value.toDouble())
+                    is Double -> putDouble(key, value)
+                    is Boolean -> putLong(key, if (value) 1L else 0L)
+                    else -> putString(key, value.toString())
+                }
+            }
+        }
+    }
+}
+
+/** 有 `app/google-services.json`(Firebase 已初始化)時送到 Firebase,否則只寫 Logcat。 */
+fun createAnalytics(context: Context, cloud: CloudServices = CloudServices(context)): Analytics =
+    if (cloud.enabled) FirebaseAnalyticsAdapter(context) else LogcatAnalytics()

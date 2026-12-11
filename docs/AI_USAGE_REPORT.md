@@ -34,6 +34,13 @@
    「2 lives left」、「Pause」、「Front item: Notes」)。
    **沒有驗證的部分**:沒有開 TalkBack 實際聽朗讀、沒有在實機上測手感與效能(模擬器只有約 1 fps,不能代表真機)、
    設定頁的開關與語言切換沒有在模擬器上逐項操作。這些仍需要我自己在手機上確認。
+10. **上架準備與 Firebase**:目標改成上架 Google Play。AI 把 targetSdk 升到 36(Play 的要求),
+    並升級 AGP 8.13、Gradle 8.14、Kotlin 2.3 與 AndroidX;最新版的 AndroidX 需要 AGP 9,所以先停在相容的版本,
+    並在 Dependabot 加規則擋掉那些版本。接著把 Firebase Analytics、Crashlytics、匿名登入與無盡模式的全球排行榜
+    接到現有的 `Analytics` 介面與注入式的 ViewModel(沒有 `google-services.json` 時自動停用),
+    加上像素風 App 圖示、平板寬螢幕置中、AAB 不拆語言,並寫了上架流程(`docs/RELEASE.md`)與隱私權政策草稿。
+    過程中發現本機預設的 JDK 25 Gradle 不支援,改用 JDK 21;也發現一開始是從過時的本機 `main` 開分支,
+    改成從 GitHub 最新的 `main` 重做。
 
 ## 我自己做的事(請自行填寫)
 
