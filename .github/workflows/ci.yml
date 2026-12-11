@@ -28,7 +28,7 @@ jobs:
           java-version: 17
 
       # 負責 Gradle 與依賴快取(只有 main 會寫入快取,PR 只讀)
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # assembleRelease 會跑 R8 縮小與 release 的 lint 檢查,提早發現混淆造成的問題(沒有簽章 secrets 時產出未簽章的 APK)。
       - name: Unit tests + assemble debug and release
@@ -61,7 +61,7 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Lint
         run: ./gradlew lintDebug --stacktrace
