@@ -2,7 +2,7 @@
 # AGP 停在 8.13、compileSdk 36:更新的 AndroidX(core 1.19+、lifecycle 2.11+、Compose BOM 2026.x)要求 AGP 9.1 與 compileSdk 37,
 # 要升到那些版本得先做 AGP 9 遷移(見 .github/dependabot.yml 的 ignore 規則)。
 agp = "8.13.2"
-kotlin = "2.3.21"
+kotlin = "2.5.0"
 composeBom = "2025.12.01"
 coreKtx = "1.17.0"
 activityCompose = "1.12.4"
