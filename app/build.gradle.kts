@@ -16,7 +16,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.campussupply"
+        applicationId = "io.github.mace6728.campusrush"
         minSdk = 24
         targetSdk = 36
         // 每次上傳到 Play Console 都必須遞增 versionCode。

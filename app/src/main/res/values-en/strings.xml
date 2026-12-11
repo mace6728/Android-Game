@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Campus Supply Line</string>
+    <string name="app_name">Campus Rush</string>
 
     <string name="cat_library">Library</string>
     <string name="cat_cafeteria">Cafeteria</string>
@@ -12,7 +12,7 @@
     <string name="difficulty_normal">Normal</string>
     <string name="difficulty_hard">Hard</string>
 
-    <string name="start_subtitle">Sort the campus supplies!</string>
+    <string name="start_subtitle">From orientation to graduation</string>
     <string name="start_campaign">Campaign</string>
     <string name="start_endless">Endless</string>
     <string name="start_stars_total">%1$d / %2$d stars earned</string>

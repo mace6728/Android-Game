@@ -1,6 +1,6 @@
 <resources>
     <!-- 預設語言:繁體中文。英文版在 values-en/strings.xml,兩邊的 key 必須一致。 -->
-    <string name="app_name">校園分類大作戰</string>
+    <string name="app_name">Campus Rush</string>
 
     <!-- 地點與技能 -->
     <string name="cat_library">圖書館</string>
@@ -16,7 +16,7 @@
     <string name="difficulty_hard">困難</string>
 
     <!-- 主選單 -->
-    <string name="start_subtitle">Campus Supply Line</string>
+    <string name="start_subtitle">從新生報到，一路忙到畢業</string>
     <string name="start_campaign">關卡模式</string>
     <string name="start_endless">無盡模式</string>
     <string name="start_stars_total">已獲得 %1$d / %2$d 顆星</string>

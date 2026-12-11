@@ -55,13 +55,13 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
             ./gradlew assembleRelease bundleRelease --stacktrace
-            cp app/build/outputs/apk/release/app-release.apk "dist/CampusSupplyLine-${TAG}.apk"
+            cp app/build/outputs/apk/release/app-release.apk "dist/CampusRush-${TAG}.apk"
             # 上傳到 Play Console 用的是 AAB(用上傳金鑰簽章)。
-            cp app/build/outputs/bundle/release/app-release.aab "dist/CampusSupplyLine-${TAG}.aab"
+            cp app/build/outputs/bundle/release/app-release.aab "dist/CampusRush-${TAG}.aab"
             echo "Signed release APK and AAB built." >> "$GITHUB_STEP_SUMMARY"
           else
             ./gradlew assembleDebug --stacktrace
-            cp app/build/outputs/apk/debug/app-debug.apk "dist/CampusSupplyLine-${TAG}-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "dist/CampusRush-${TAG}-debug.apk"
             echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set — published the debug APK instead of a signed release APK."
             echo "No signing secrets configured: published the **debug** APK." >> "$GITHUB_STEP_SUMMARY"
           fi

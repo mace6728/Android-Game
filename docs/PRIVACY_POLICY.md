@@ -5,7 +5,7 @@
 
 最後更新：[日期]
 
-「校園分類大作戰」（以下稱「本遊戲」）由 [開發者名稱] 開發。本政策說明本遊戲收集哪些資料、如何使用。
+「Campus Rush」（以下稱「本遊戲」）由 [開發者名稱] 開發。本政策說明本遊戲收集哪些資料、如何使用。
 
 ## 我們收集的資料
 
@@ -48,7 +48,7 @@
 
 Last updated: [date]
 
-Campus Supply Line ("the game") is developed by [developer name]. The game requires **no account** and never asks for your name, email, location, contacts or photos.
+Campus Rush ("the game") is developed by [developer name]. The game requires **no account** and never asks for your name, email, location, contacts or photos.
 
 To run the global leaderboard and improve the game, it uses these Google Firebase services:
 
