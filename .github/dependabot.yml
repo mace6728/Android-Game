@@ -29,6 +29,9 @@ updates:
         versions: [">= 2.11.0"]
       - dependency-name: "androidx.compose:compose-bom"
         versions: [">= 2026.0.0"]
-      # Gradle 9 需要 AGP 9。
+      # Gradle 9 需要 AGP 9(Gradle 9.6 起 AGP 8.x 直接無法套用)。
+      # Dependabot 把 wrapper 叫作 "gradle-wrapper";"gradle" 留著當保險。
+      - dependency-name: "gradle-wrapper"
+        versions: [">= 9.0.0"]
       - dependency-name: "gradle"
         versions: [">= 9.0.0"]
