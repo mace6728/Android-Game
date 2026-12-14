@@ -115,7 +115,7 @@ Ready for a whole semester of deliveries?
 | 隱私權政策 | https://mace6728.github.io/Android-Game/privacy/ |
 | 應用程式圖示（512×512） | [`icon-512.png`](icon-512.png) |
 | 手機螢幕截圖（2–8 張） | [`screenshots/zh-TW/`](screenshots/zh-TW/)、[`screenshots/en-US/`](screenshots/en-US/) |
-| 主題圖片（1024×500，必填） | 還沒做 |
+| 主題圖片（1024×500，必填） | [`feature-graphic-zh-TW.png`](feature-graphic-zh-TW.png)、[`feature-graphic-en-US.png`](feature-graphic-en-US.png)（原始檔 [`feature-graphic.html`](feature-graphic.html)） |
 
 
 ---
