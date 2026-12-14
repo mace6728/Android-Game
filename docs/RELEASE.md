@@ -93,8 +93,9 @@ $env:ANDROID_KEY_PASSWORD = "..."
    - **資料安全表單**：照下方第 6 節填寫。
 3. **商店資訊素材**：
    - 512×512 圖示：[`docs/store/icon-512.png`](store/icon-512.png)
-   - 1024×500 主題圖片
-   - 至少 2 張手機螢幕截圖
+   - 說明文字（中英文）：[`docs/store/listing.md`](store/listing.md)
+   - 手機螢幕截圖（中英文各 6 張）：[`docs/store/screenshots/`](store/screenshots/)
+   - 1024×500 主題圖片：[`docs/store/feature-graphic-zh-TW.png`](store/feature-graphic-zh-TW.png)、[`feature-graphic-en-US.png`](store/feature-graphic-en-US.png)
 4. 2023/11 之後建立的**個人開發者帳號**，必須先做封閉測試：**至少 12 位測試人員、連續 14 天**，才能申請正式版。
 5. 先上傳到「內部測試」確認可以安裝、雲端功能正常，再進封閉測試。
 
