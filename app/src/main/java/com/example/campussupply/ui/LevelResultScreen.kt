@@ -24,6 +24,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,11 +46,15 @@ import com.example.campussupply.R
 import com.example.campussupply.game.GameState
 import com.example.campussupply.game.Levels
 import com.example.campussupply.game.Phase
+import kotlinx.coroutines.delay
 
 /** 關卡模式的結果畫面:過關(星星、下一關)或失敗(再試一次)。 */
 @Composable
 fun LevelResultScreen(
     state: GameState,
+    reduceMotion: Boolean = false,
+    /** 每一顆拿到的星星出現時呼叫,用來播音效。 */
+    onStar: () -> Unit = {},
     onNext: () -> Unit,
     onRetry: () -> Unit,
     onSelect: () -> Unit,
@@ -53,6 +63,24 @@ fun LevelResultScreen(
     val won = state.phase == Phase.Won
     val isLast = def.number >= Levels.count
     val accent = if (won) Success else Danger
+
+    // 逐項出現:標題 → 星星一顆顆蹦出來 → 數據 → 按鈕。關閉動畫時一開始就全部顯示。
+    var step by remember { mutableIntStateOf(if (reduceMotion) STEP_ALL else 0) }
+    val playStar by rememberUpdatedState(onStar)
+    LaunchedEffect(Unit) {
+        if (reduceMotion) return@LaunchedEffect
+        delay(FIRST_DELAY_MS)
+        if (won) {
+            for (i in 1..3) {
+                step = i
+                if (i <= state.stars) playStar()
+                delay(STAR_GAP_MS)
+            }
+        }
+        step = STEP_STATS
+        delay(STATS_GAP_MS)
+        step = STEP_ALL
+    }
 
     Column(
         modifier = Modifier
@@ -79,9 +107,10 @@ fun LevelResultScreen(
         )
         Spacer(Modifier.height(8.dp))
         if (won) {
-            StarRow(state.stars, size = 44.dp)
+            RevealStars(earned = state.stars, shownCount = step.coerceAtMost(3), size = 44.dp)
             if (isLast) {
                 Spacer(Modifier.height(8.dp))
+                Reveal(step >= STEP_STATS) {
                 Text(
                     stringResource(R.string.result_all_clear),
                     fontSize = 16.sp,
@@ -89,6 +118,7 @@ fun LevelResultScreen(
                     color = Gold,
                     textAlign = TextAlign.Center,
                 )
+                }
             }
         } else {
             // 失敗時再提醒一次這一關的目標,方便下一次調整打法。
@@ -101,6 +131,7 @@ fun LevelResultScreen(
         }
         Spacer(Modifier.height(16.dp))
 
+        Reveal(step >= STEP_STATS, Modifier.fillMaxWidth()) {
         PixelCard(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ResultRow(stringResource(R.string.result_stat_score), "${state.score}")
@@ -110,8 +141,11 @@ fun LevelResultScreen(
                 ResultRow(stringResource(R.string.over_stat_accuracy), "${state.accuracy}%")
             }
         }
+        }
         Spacer(Modifier.height(24.dp))
 
+        Reveal(step >= STEP_ALL, Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth()) {
         if (won && !isLast) {
             PixelButton(PixelTone.Green, onNext, Modifier.fillMaxWidth().height(72.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -137,9 +171,17 @@ fun LevelResultScreen(
         PixelButton(PixelTone.Grey, onSelect, Modifier.fillMaxWidth().height(60.dp)) {
             Text(stringResource(R.string.result_to_select), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
         }
+        }
+        }
         Spacer(Modifier.height(16.dp))
     }
 }
+
+private const val STEP_STATS = 4
+private const val STEP_ALL = 5
+private const val FIRST_DELAY_MS = 350L
+private const val STAR_GAP_MS = 280L
+private const val STATS_GAP_MS = 260L
 
 @Composable
 private fun ResultRow(label: String, value: String) {

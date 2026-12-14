@@ -69,6 +69,16 @@ class GameViewModelTest {
         sort(slotForFrontItem(correct))
     }
 
+    /**
+     * 一局結束後畫面先留在遊玩畫面(UI 在這段時間播結束動畫),
+     * 動畫播完呼叫 showResult 才切到 [target]。
+     */
+    private fun GameViewModel.assertEndsOn(target: Screen) {
+        assertEquals("結束動畫播完前要留在遊玩畫面", Screen.Play, screen.value)
+        showResult()
+        assertEquals(target, screen.value)
+    }
+
     /** 什麼都不做,讓物品掉過分類線直到沒命。 */
     private fun GameViewModel.letEverythingFall() {
         run(60f)
@@ -201,7 +211,7 @@ class GameViewModelTest {
 
         vm.letEverythingFall()
 
-        assertEquals(Screen.GameOver, vm.screen.value)
+        vm.assertEndsOn(Screen.GameOver)
         assertEquals(listOf(20 to Difficulty.NORMAL), scores.submissions)
         assertTrue(vm.state.value.newRecord)
         assertEquals(listOf(20), vm.topScores.value)
@@ -210,6 +220,48 @@ class GameViewModelTest {
         // 結束後再收到 tick(例如 UI 還沒來得及停下迴圈)也不會重複送出分數。
         vm.run(5f)
         assertEquals(1, scores.submissions.size)
+    }
+
+    @Test
+    fun `the score is saved as soon as the game ends, before the result screen shows`() {
+        val vm = viewModel()
+        vm.startGame()
+        vm.sortNext(correct = true)
+        vm.letEverythingFall()
+
+        // 結束動畫期間:還在遊玩畫面,但分數已經存好(這時關掉 App 也不會丟紀錄)。
+        assertEquals(Screen.Play, vm.screen.value)
+        assertEquals(1, scores.submissions.size)
+
+        // 動畫期間再收到 tick 或點擊,不會重複結算。
+        vm.run(2f)
+        vm.sort(0)
+        assertEquals(1, scores.submissions.size)
+        assertEquals(1, analytics.events.count { it.event == AnalyticsEvent.GAME_OVER })
+    }
+
+    @Test
+    fun `showResult does nothing while the game is still running`() {
+        val vm = viewModel()
+        vm.startGame()
+        vm.sortNext(correct = true)
+        vm.showResult()
+        assertEquals(Screen.Play, vm.screen.value)
+    }
+
+    @Test
+    fun `a new game after a finished one waits for its own ending`() {
+        val vm = viewModel()
+        vm.startGame()
+        vm.letEverythingFall()
+        vm.assertEndsOn(Screen.GameOver)
+
+        vm.startGame()
+        vm.showResult() // 上一局的結果不能把新的一局切走
+        assertEquals(Screen.Play, vm.screen.value)
+        vm.letEverythingFall()
+        vm.assertEndsOn(Screen.GameOver)
+        assertEquals(2, scores.submissions.size)
     }
 
     @Test
@@ -238,7 +290,7 @@ class GameViewModelTest {
         val expected = List(GameEngine.START_LIVES) { GameEvent.Wrong } + GameEvent.GameOver
         assertEquals(expected, events)
         assertEquals(expected, sound.played)
-        assertEquals(Screen.GameOver, vm.screen.value)
+        vm.assertEndsOn(Screen.GameOver)
         assertEquals(0, vm.state.value.lives)
     }
 
@@ -261,7 +313,7 @@ class GameViewModelTest {
         vm.startGame()
         vm.sortNext(correct = true)
         vm.letEverythingFall()
-        assertEquals(Screen.GameOver, vm.screen.value)
+        vm.assertEndsOn(Screen.GameOver)
 
         vm.startGame()
 
@@ -336,11 +388,11 @@ class GameViewModelTest {
         vm.startLevel(1, skipIntro = true)
 
         var guard = 0
-        while (vm.screen.value == Screen.Play && guard++ < 5_000) {
+        while (vm.state.value.phase == Phase.Playing && guard++ < 5_000) {
             if (vm.state.value.items.isEmpty()) vm.tick(frame) else vm.sort(vm.slotForFrontItem(correct = true))
         }
 
-        assertEquals(Screen.LevelResult, vm.screen.value)
+        vm.assertEndsOn(Screen.LevelResult)
         assertEquals(Phase.Won, vm.state.value.phase)
         assertEquals(listOf(1 to 3), campaign.submissions)
         assertEquals(3, vm.progress.value.starsOf(1))
@@ -353,12 +405,12 @@ class GameViewModelTest {
         val vm = viewModel()
         vm.startLevel(1, skipIntro = true)
         var guard = 0
-        while (vm.screen.value == Screen.Play && guard++ < 5_000) {
+        while (vm.state.value.phase == Phase.Playing && guard++ < 5_000) {
             vm.awaitItem()
             vm.sort(vm.slotForFrontItem(correct = false))
         }
 
-        assertEquals(Screen.LevelResult, vm.screen.value)
+        vm.assertEndsOn(Screen.LevelResult)
         assertEquals(Phase.GameOver, vm.state.value.phase)
         assertTrue(campaign.submissions.isEmpty())
         assertTrue(scores.submissions.isEmpty())
@@ -409,7 +461,7 @@ class GameViewModelTest {
             vm.awaitItem()
             vm.sort(vm.slotForFrontItem(correct = false))
         }
-        assertEquals(Screen.GameOver, vm.screen.value)
+        vm.assertEndsOn(Screen.GameOver)
         vm.backToMenu()
 
         assertEquals(1, analytics.named(AnalyticsEvent.GAME_ABANDON).size)

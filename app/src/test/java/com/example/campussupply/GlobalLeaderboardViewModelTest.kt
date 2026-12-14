@@ -4,6 +4,7 @@ import com.example.campussupply.data.GlobalBoard
 import com.example.campussupply.data.GlobalEntry
 import com.example.campussupply.data.NoGlobalScores
 import com.example.campussupply.game.Difficulty
+import com.example.campussupply.game.Phase
 import com.example.campussupply.game.GameEngine
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +47,7 @@ class GlobalLeaderboardViewModelTest {
     private fun GameViewModel.playEndlessUntilOver() {
         startGame()
         var guard = 0
-        while (screen.value == Screen.Play && guard++ < 10_000) {
+        while (state.value.phase == Phase.Playing && guard++ < 10_000) {
             val s = state.value
             val front = s.items.maxByOrNull { it.y }
             if (front == null) {
@@ -57,6 +58,7 @@ class GlobalLeaderboardViewModelTest {
             val right = s.bins.indexOf(front.type.category)
             sort(if (s.sorted < 2) right else s.bins.indices.first { it != right })
         }
+        showResult() // UI 的結束動畫播完
         assertEquals(Screen.GameOver, screen.value)
     }
 
@@ -116,7 +118,8 @@ class GlobalLeaderboardViewModelTest {
         vm.startLevel(1)
         vm.beginLevel()
         var guard = 0
-        while (vm.screen.value == Screen.Play && guard++ < 100_000) vm.tick(0.016f)
+        while (vm.state.value.phase == Phase.Playing && guard++ < 100_000) vm.tick(0.016f)
+        vm.showResult()
         assertEquals(Screen.LevelResult, vm.screen.value)
         assertTrue(cloud.submitted.isEmpty())
     }
