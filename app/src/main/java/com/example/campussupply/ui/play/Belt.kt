@@ -76,7 +76,14 @@ internal fun itemTopLeft(item: BeltItem, widthPx: Float, heightPx: Float, itemPx
  * 前面那件換了就會自動再唸一次;帶子上每件物品的圖示本身不另外朗讀。
  */
 @Composable
-internal fun Belt(state: GameState, modifier: Modifier) {
+internal fun Belt(
+    state: GameState,
+    modifier: Modifier,
+    /** 一局結束時物品離場的進度 0..1;用 lambda 讀,動畫每一格只重畫、不重組。 */
+    exitProgress: () -> Float = { 0f },
+    /** 過關時物品往上飛走,失敗時往下掉出畫面。 */
+    exitUp: Boolean = false,
+) {
     val front = state.items.maxByOrNull { it.y }
     val description = if (front == null) {
         stringResource(R.string.a11y_belt_empty)
@@ -149,7 +156,17 @@ internal fun Belt(state: GameState, modifier: Modifier) {
                 // 容器是 TopCenter 對齊(給提示橫幅用),物品要明確靠左上再用 offset 定位,否則會多偏移半個寬度。
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .offset { IntOffset(pos.x.roundToInt(), pos.y.roundToInt()) },
+                    .offset { IntOffset(pos.x.roundToInt(), pos.y.roundToInt()) }
+                    .graphicsLayer {
+                        val p = exitProgress()
+                        if (p > 0f) {
+                            // 每件物品速度、旋轉方向稍微不同,看起來比較像「散掉」而不是整片平移。
+                            val spread = 0.8f + (item.id % 3) * 0.2f
+                            translationY = (if (exitUp) -1f else 1f) * p * heightPx * spread
+                            rotationZ = p * ((item.id % 5) - 2) * 14f
+                            alpha = 1f - p
+                        }
+                    },
             )
         }
 

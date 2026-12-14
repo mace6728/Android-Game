@@ -6,6 +6,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,6 +41,7 @@ import com.example.campussupply.ui.LevelSelectScreen
 import com.example.campussupply.ui.Localized
 import com.example.campussupply.ui.SettingsScreen
 import com.example.campussupply.ui.StartScreen
+import com.example.campussupply.ui.rememberReduceMotion
 import com.example.campussupply.ui.play.PlayScreen
 
 class MainActivity : ComponentActivity() {
@@ -56,6 +66,7 @@ fun CampusApp(
     val settings by vm.settings.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     val globalBoard by vm.globalBoard.collectAsStateWithLifecycle()
+    val reduceMotion = rememberReduceMotion()
 
     // 離開 App(或鎖屏)時自動暫停,避免物品在背景掉光。
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
@@ -73,7 +84,12 @@ fun CampusApp(
         // 不讓輸送帶和按鈕被拉成整個螢幕寬。
         Box(Modifier.fillMaxSize().background(Cream), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth().fillMaxHeight()) {
-                when (screen) {
+                AnimatedContent(
+                    targetState = screen,
+                    transitionSpec = { screenTransition(initialState, targetState, reduceMotion) },
+                    label = "screen",
+                ) { shown ->
+                when (shown) {
                     Screen.Start -> StartScreen(
                         topScores = topScores,
                         difficulty = settings.difficulty,
@@ -107,6 +123,8 @@ fun CampusApp(
                     Screen.Play -> {
                         BackHandler {
                             when (state.phase) {
+                                // 結束動畫播到一半按返回:直接看結算頁。
+                                Phase.GameOver, Phase.Won -> vm.showResult()
                                 Phase.Paused -> vm.resume()
                                 // 關卡開場畫面按返回 = 放棄這一關,回選關。
                                 Phase.Ready -> vm.leaveLevel()
@@ -125,11 +143,13 @@ fun CampusApp(
                             onMenu = vm::backToMenu,
                             onBegin = vm::beginLevel,
                             onLeaveLevel = vm::leaveLevel,
+                            onFinished = vm::showResult,
                         )
                     }
 
                     Screen.GameOver -> GameOverScreen(
                         state = state,
+                        reduceMotion = reduceMotion,
                         topScores = topScores,
                         difficulty = settings.difficulty,
                         onRetry = vm::startGame,
@@ -140,11 +160,14 @@ fun CampusApp(
                         BackHandler(onBack = vm::leaveLevel)
                         LevelResultScreen(
                             state = state,
+                            reduceMotion = reduceMotion,
+                            onStar = vm::playStarSound,
                             onNext = vm::nextLevel,
                             onRetry = vm::retryLevel,
                             onSelect = vm::leaveLevel,
                         )
                     }
+                }
                 }
             }
         }
@@ -152,3 +175,21 @@ fun CampusApp(
 }
 
 private val MAX_CONTENT_WIDTH = 640.dp
+
+/**
+ * 換頁動畫:一般換頁淡入淡出;一局結束後的結算頁從下方滑上來,接在遊玩畫面的結束動畫後面。
+ * 系統關閉動畫時直接切換。
+ */
+private fun screenTransition(from: Screen, to: Screen, reduceMotion: Boolean): ContentTransform {
+    if (reduceMotion) return EnterTransition.None togetherWith ExitTransition.None
+    val toResult = from == Screen.Play && (to == Screen.GameOver || to == Screen.LevelResult)
+    return if (toResult) {
+        (fadeIn(tween(RESULT_IN_MS, delayMillis = 60)) + slideInVertically(tween(RESULT_IN_MS)) { it / 6 }) togetherWith
+            fadeOut(tween(FADE_MS))
+    } else {
+        fadeIn(tween(FADE_MS)) togetherWith fadeOut(tween(FADE_MS))
+    }
+}
+
+private const val FADE_MS = 200
+private const val RESULT_IN_MS = 380

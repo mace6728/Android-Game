@@ -1,6 +1,7 @@
 package com.example.campussupply.ui.play
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -29,8 +30,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import com.example.campussupply.R
 import com.example.campussupply.data.GameSettings
 import com.example.campussupply.game.GameEvent
 import com.example.campussupply.game.GameState
@@ -38,7 +41,10 @@ import com.example.campussupply.game.Phase
 import com.example.campussupply.game.Skill
 import com.example.campussupply.ui.Cream
 import com.example.campussupply.ui.Dimens
+import com.example.campussupply.ui.rememberReduceMotion
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.launch
 
 /**
  * 遊玩畫面:把 HUD、輸送帶、技能列、分類箱和暫停層排在一起,
@@ -59,6 +65,8 @@ fun PlayScreen(
     onBegin: () -> Unit = {},
     /** 關卡開場畫面的「返回」,回到選關。 */
     onLeaveLevel: () -> Unit = {},
+    /** 結束動畫播完,切到結算頁。 */
+    onFinished: () -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(events, settings.vibrationOn) {
@@ -92,6 +100,27 @@ fun PlayScreen(
         }
     }
 
+    // 一局結束:失敗時晃一下,物品往下掉;過關時物品往上飛走。之後 EndOverlay 會接手。
+    val reduceMotion = rememberReduceMotion()
+    val finished = state.phase == Phase.GameOver || state.phase == Phase.Won
+    val won = state.phase == Phase.Won
+    val exit = remember { Animatable(0f) }
+    LaunchedEffect(finished) {
+        if (!finished) {
+            exit.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (reduceMotion) return@LaunchedEffect
+        if (!won && settings.screenShakeOn) {
+            launch {
+                shake.snapTo(0f)
+                shake.animateTo(1f, tween(380, easing = LinearEasing))
+            }
+        }
+        delay(EXIT_DELAY_MS)
+        exit.animateTo(1f, tween(EXIT_MS, easing = FastOutSlowInEasing))
+    }
+
     Box(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -105,7 +134,12 @@ fun PlayScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Hud(state, bestScore, onPause)
-            Belt(state, Modifier.weight(1f).onGloballyPositioned { beltBounds = it.boundsInWindow() })
+            Belt(
+                state,
+                Modifier.weight(1f).onGloballyPositioned { beltBounds = it.boundsInWindow() },
+                exitProgress = { exit.value },
+                exitUp = won,
+            )
             SkillBar(state, onSkill)
             BinRow(state, settings.wrongHintOn, onSort) { index, bounds -> binBounds[index] = bounds }
         }
@@ -123,5 +157,18 @@ fun PlayScreen(
         if (state.phase == Phase.Paused) PauseOverlay(onResume, onMenu)
         val def = state.levelDef
         if (state.phase == Phase.Ready && def != null) LevelIntroOverlay(def, onBegin, onLeaveLevel)
+        if (finished) {
+            val title = stringResource(
+                when {
+                    won -> R.string.result_clear_title
+                    def != null -> R.string.result_fail_title
+                    else -> R.string.over_title
+                },
+            )
+            EndOverlay(won = won, title = title, reduceMotion = reduceMotion, onDone = onFinished)
+        }
     }
 }
+
+private const val EXIT_DELAY_MS = 150L
+private const val EXIT_MS = 700

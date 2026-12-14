@@ -78,6 +78,12 @@ class GameViewModel(
     /** 正在玩的關卡;無盡模式為 null。 */
     private var currentLevel: LevelDef? = null
 
+    /**
+     * 這一局結束後要去的結果畫面;還在玩時是 null。
+     * 分數、星數在結束那一刻就存好,但畫面先停在遊玩畫面播結束動畫,UI 播完再呼叫 [showResult] 才切過去。
+     */
+    private var resultScreen: Screen? = null
+
     private val _progress = MutableStateFlow(campaign.load())
     val progress: StateFlow<CampaignProgress> = _progress.asStateFlow()
 
@@ -130,6 +136,7 @@ class GameViewModel(
             AnalyticsEvent.GAME_START,
             mapOf("difficulty" to gameDifficulty.name.lowercase()),
         )
+        resultScreen = null
         publish(emptyList())
         _screen.value = Screen.Play
     }
@@ -147,6 +154,7 @@ class GameViewModel(
         engine.difficulty = gameDifficulty
         engine.startLevel(def, ready = !skipIntro)
         playSeconds = 0f
+        resultScreen = null
         publish(emptyList())
         _screen.value = Screen.Play
     }
@@ -174,6 +182,15 @@ class GameViewModel(
     }
 
     fun sort(slot: Int) = publish(engine.sort(slot))
+
+    /** 結算頁的星星一顆顆出現時,每顆配一個音效(跟著「音效」設定)。 */
+    fun playStarSound() = sound.play(GameEvent.Correct)
+
+    /** 遊玩畫面的結束動畫播完(或玩家按返回略過)後,切到這一局的結果畫面。 */
+    fun showResult() {
+        val target = resultScreen ?: return
+        if (_screen.value == Screen.Play) _screen.value = target
+    }
 
     fun useSkill(skill: Skill) {
         val events = engine.useSkill(skill)
@@ -341,27 +358,30 @@ class GameViewModel(
     }
 
     private fun publish(events: List<GameEvent>) {
+        // 已經結算、正在播結束動畫:保留結算時的快照(含破紀錄旗標),不再被之後的 tick 蓋掉。
+        if (resultScreen != null && engine.snapshot().phase.isFinished) return
         events.forEach {
             sound.play(it)
             _events.tryEmit(it)
         }
         var snapshot = engine.snapshot()
         trackProgress(events, snapshot)
-        if (snapshot.phase.isFinished && _screen.value == Screen.Play) {
+        if (snapshot.phase.isFinished && _screen.value == Screen.Play && resultScreen == null) {
             snapshot = finishGame(snapshot)
         }
         _state.value = snapshot
     }
 
     /**
-     * 結束這一局。關卡模式:過關才記星數,失敗不會進無盡模式的排行榜,切到關卡結果畫面。
-     * 無盡模式:把分數記進該難度的排行榜、切到結束畫面。回傳帶有破紀錄旗標的快照。
+     * 結束這一局。關卡模式:過關才記星數,失敗不會進無盡模式的排行榜,結果畫面是關卡結果。
+     * 無盡模式:把分數記進該難度的排行榜,結果畫面是結束畫面。回傳帶有破紀錄旗標的快照。
+     * 這裡只決定要去哪個畫面,真正切換等 UI 的結束動畫播完呼叫 [showResult]。
      */
     private fun finishGame(finalState: GameState): GameState {
         val def = currentLevel
         if (def != null) {
             if (finalState.phase == Phase.Won) _progress.value = campaign.submit(def.number, finalState.stars)
-            _screen.value = Screen.LevelResult
+            resultScreen = Screen.LevelResult
             return finalState
         }
         val record = scores.submit(finalState.score, gameDifficulty)
@@ -369,7 +389,7 @@ class GameViewModel(
         val finished = finalState.copy(newRecord = record)
         trackGameOver(finished)
         submitGlobalScore(finished.score, gameDifficulty)
-        _screen.value = Screen.GameOver
+        resultScreen = Screen.GameOver
         return finished
     }
 
