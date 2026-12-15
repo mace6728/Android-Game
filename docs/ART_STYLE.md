@@ -29,17 +29,17 @@
 | | `item_notes` 筆記本 | 白加紅 |
 | | `item_pencil` 鉛筆 | 黃 |
 | | `item_textbook` 課本 | 紫 |
-| 餐廳 | `item_noodles` 麵 | 藍碗加黃麵 |
+| 餐廳 | `item_noodles` 拉麵(筷子夾麵) | 藍碗加黃麵 |
 | | `item_rice_bowl` 飯糰 | 白加深灰 |
 | | `item_burger` 漢堡 | 橘 |
 | | `item_apple` 蘋果 | 紅 |
 | 社團 | `item_soccer` 足球 | 白加深灰 |
-| | `item_music` 吉他 | 紫 |
+| | `item_music` 音符 ♫ | 紫 |
 | | `item_basketball` 籃球 | 橘 |
-| | `item_palette` 調色盤 | 木色加多彩點 |
+| | `item_palette` 調色盤加畫筆 | 淺木色加多彩顏料 |
 | 宿舍 | `item_bed` 床 | 藍被加木框 |
-| | `item_shirt` T 恤 | 黃 |
-| | `item_laundry` 襪子 | 粉 |
+| | `item_shirt` T 恤 | 紅(不用黃色,避免和最前面那件的黃色卡片撞色) |
+| | `item_laundry` 洗衣機 | 白加藍 |
 | | `item_toy` 泰迪熊 | 木色 |
 
 ## 色盤

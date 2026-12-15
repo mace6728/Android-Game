@@ -1,166 +1,172 @@
 # Campus Rush
 
-Kotlin + Jetpack Compose 期末作業。致敬 Whitehouse Arcade 上的 **Supply Line**(分類/輸送帶玩法),
-**只借用玩法**,主題、文字與音效皆為原創:校園裡的包裹與物品要送到正確的地點。美術是**像素風**:物品與圖示為自己畫的 16x16 像素圖,按鈕與面板使用 CC0 的 Kenney Pixel UI Pack(見文末「素材與版權」)。
+A final project built with Kotlin and Jetpack Compose. It pays tribute to **Supply Line** on Whitehouse Arcade (a sort-the-conveyor-belt game),
+but **borrows only the gameplay**: the theme, text and sounds are original. Parcels and items around campus need to reach the right place. The art is **pixel style**: items and icons are 16x16 sprites drawn for this project, and buttons and panels use the CC0 Kenney Pixel UI Pack (see "Assets and licenses" at the end).
 
-## 玩法
+The app ships in Traditional Chinese and English and is being prepared for Google Play as `io.github.mace6728.campusrush`.
 
-物品從輸送帶頂端落下,點畫面下方的地點,把**最靠近紅色底線**(黃色卡片)的那一件送到正確的地方。
+## How to play
 
-| 物品 | 地點 |
+Items fall down the conveyor belt. Tap a destination at the bottom of the screen to send the item **closest to the red line** (the one on the yellow card) to the right place.
+
+| Items | Destination |
 |---|---|
-| 書本、筆記、鉛筆、課本 | 圖書館 |
-| 麵、飯、漢堡、蘋果 | 餐廳 |
-| 足球、音樂、籃球、調色盤 | 社團 |
-| 床、衣服、洗衣、玩具 | 宿舍 |
+| Book, notes, pencil, textbook | Library |
+| Noodles, rice ball, burger, apple | Cafeteria |
+| Soccer ball, music, basketball, paint palette | Clubs |
+| Bed, shirt, laundry, toy | Dorm |
 
-- 分錯、或讓物品掉過底線 → 扣 1 條命(多數關卡 3 條),命用完就失敗。
+- Sorting an item wrong, or letting it fall past the line, costs 1 life (most levels give 3). The run ends when the lives run out.
 
-### 兩種模式
+### Two modes
 
-- **關卡模式**(主要玩法):共 12 關,每關有自己的**目標與規則**,不只是「一樣的東西變快」。過關依掉了幾條命給 1~3 顆星(不掉命 3 星),過了前一關才解鎖下一關,星數與進度存在手機上。
-- **無盡模式**:一路玩到命用完,每分對 10 件升一關(第 1 關 2 個地點,第 2 關 3 個,第 3 關起 4 個,速度與頻率逐關提高),分數記進排行榜。
-  無盡模式另有**特殊物品**:**金色物品**(星星徽章)分對得 3 倍分數;**炸彈**不屬於任何地點,點了就爆炸扣命,正確做法是不理它,讓它掉過底線(不扣命)。
-  第 3 關起奇數關會抽一種**關卡主題**(補給潮、炸彈警報、黃金時段、雙線快遞),偶數關是一般關讓玩家喘口氣。關卡模式的規則由每一關自己決定,不會出現特殊物品與主題。
+- **Campaign** (the main mode): 12 levels, each with its own **goal and rules**, so it's not just "the same thing, faster". A clear earns 1–3 stars depending on lives lost (no lives lost = 3 stars). Each level unlocks the next, and stars and progress are saved on the device.
+- **Endless**: play until the lives run out. Every 10 correct sorts raises the level (level 1 has 2 destinations, level 2 has 3, level 3 and up have 4, and speed and spawn rate rise each level). Scores go on the leaderboards.
+  Endless also has **special items**: **gold items** (with a star badge) are worth 3× points; **bombs** belong nowhere and explode if tapped, costing a life, so the right move is to leave them alone and let them fall past the line (no life lost).
+  From level 3, odd levels draw a **level theme** (Supply Rush, Bomb Alert, Golden Hour, Express Run); even levels are normal so players can breathe. Campaign levels set their own rules and never use special items or themes.
 
-### 關卡設計
+### Level design
 
-| 關卡 | 目標 | 特別的地方 |
+| Level | Goal | What's special |
 |---|---|---|
-| 1 新生報到 | 分對 8 件 | 只有圖書館、餐廳,慢慢熟悉 |
-| 2 社團博覽會 | 分對 12 件 | 多一個社團 |
-| 3 宿舍大搬家 | 分對 12 件 | 沒有圖書館,換宿舍加入 |
-| 4 全員到齊 | 連續分對 8 件 | 四個地點,斷連擊就要重來 |
-| 5 圖書館閉館 | 分對 15 件 | 書本、文具**改送宿舍**(規則改道) |
-| 6 期中考週 | 撐過 40 秒 | 只有兩個地點,但東西瘋狂湧入 |
-| 7 完美送達 | 分對 10 件 | 只有 **1 條命** |
-| 8 箱子大風吹 | 分對 16 件 | 每分對 4 件,**箱子會換位置** |
-| 9 大霧來襲 | 分對 15 件 | **大霧**:上方的物品只看得到「?」 |
-| 10 反過來想 | 連續分對 15 件 | 只有兩個箱子:食物送社團、書送宿舍 |
-| 11 校慶衝刺 | 拿到 450 分 | 又快又要靠連擊倍率衝分 |
-| 12 畢業典禮 | 撐過 60 秒 | 又快、箱子又會換位置 |
+| 1 Orientation Day | Sort 8 correctly | Only Library and Cafeteria, an easy start |
+| 2 Club Fair | Sort 12 correctly | Clubs join |
+| 3 Dorm Move-in | Sort 12 correctly | No Library; Dorm joins instead |
+| 4 Everyone's Here | 8 correct in a row | All four destinations; breaking the streak resets it |
+| 5 Library Closed | Sort 15 correctly | Books and stationery **go to the Dorm** (redirect rule) |
+| 6 Midterm Week | Survive 40 seconds | Only two destinations, but items pour in |
+| 7 Flawless Delivery | Sort 10 correctly | Only **1 life** |
+| 8 Musical Bins | Sort 16 correctly | Every 4 correct sorts, **the bins swap places** |
+| 9 Foggy Morning | Sort 15 correctly | **Fog**: items near the top only show a "?" |
+| 10 Think Backwards | 15 correct in a row | Two bins only: food goes to Clubs, books go to the Dorm |
+| 11 Campus Festival | Reach 450 points | Fast, and combo multipliers are the way to score |
+| 12 Graduation Day | Survive 60 seconds | Fast, and the bins swap places |
 
-目標有四種(分對 N 件 / 撐過 N 秒 / 連擊 N 件 / 拿到 N 分),規則有改道、換位置、大霧、單命四種,可以任意組合。
-所有關卡都放在 `game/Levels.kt` 的 `Levels.all`,新增一關只要多寫一行 `LevelDef(...)`;
-單元測試會自動檢查每一關格式正確,而且「不犯錯的玩家」能以 3 星過關。
+There are four goal types (sort N correctly / survive N seconds / N in a row / reach N points) and four rules (redirect, bin swap, fog, single life), which can be combined freely.
+All levels live in `Levels.all` in `game/Levels.kt`; adding a level is one more `LevelDef(...)` line.
+Unit tests check that every level is well-formed and that a player who makes no mistakes can clear it with 3 stars.
 
-## 基本功能(作業要求)
+## Core features (assignment requirements)
 
-- 開始畫面、遊玩畫面、遊戲結束畫面(含「再玩一次」與「回主選單」)
-- 暫停(按右上角的暫停鈕、返回鍵,離開 App 時也會自動暫停)
-- 設定頁:音效、震動、畫面震動、答錯提示、難度、語言(繁體中文 / English),以及清除排行榜與關卡進度
+- Start screen, play screen, and game over screen (with "Play again" and "Main menu")
+- Pause (the pause button at top right, the back key, and automatically when the app goes to the background)
+- Settings: sound, vibration, screen shake, wrong-answer hint, difficulty, language (Traditional Chinese / English), and clearing leaderboards and campaign progress
 
-## 自行實作的特色(至少三項)
+## Original features (at least three)
 
-1. **連擊倍率**:連續分對累積連擊,每 5 連擊倍率 +1,最高 ×5;分錯或漏接歸零。
-2. **技能系統**:每分對 6 件輪流獲得「凍結」(輸送帶停 4 秒,可從容分類)或「清場」(清掉輸送帶上所有物品,每件 +5 分),每種最多存 3 次。
-3. **本機排行榜與關卡進度**:無盡模式前 5 名高分存在手機上(SharedPreferences),結束時顯示是否破紀錄,三種難度各有自己的排行榜;關卡模式的星數與解鎖進度也存在本機。
-4. **內建合成音效 + 觸覺回饋**:用 `ToneGenerator` 產生音效(沒有任何音檔,無版權疑慮),分錯時震動;都可以在設定頁個別關閉。
-5. **分類回饋動畫**:答對時物品飛進箱子、箱子彈一下並飄出 `+分數`;答錯時物品被彈回、箱子抖動閃紅、畫面震動並飄出 `-1` 愛心,同時讓正確的箱子亮一下,告訴玩家本來該送去哪。引擎只記錄「分了什麼、送去哪、對不對」(`GameState.lastSort`),動畫全在 UI 層。
-6. **特殊物品與關卡主題**:避免每一關都只是「更快一點」。金色物品是風險之外的獎勵(分數 ×3),炸彈則是「忍住不點」的反向操作,逼玩家看清楚再出手。第 3 關起奇數關會抽主題——**補給潮**(物品變密)、**炸彈警報**(炸彈頻繁)、**黃金時段**(金色物品很多)、**雙線快遞**(只出現兩個地點但更快),主題不會連續重複,輸送帶會染上主題色並顯示橫幅。規則全在 `GameEngine`(`LevelTheme`、`nextTheme`),畫面只負責繪製。
-7. **設定頁與雙語介面**:設定頁可調整音效、震動、畫面震動、答錯提示與難度(簡單 / 普通 / 困難,影響輸送帶速度與出現頻率);語言可在繁體中文與 English 之間即時切換,不需要重新啟動。所有文字都放在 `strings.xml`(`values/` 為中文、`values-en/` 為英文),設定存在 SharedPreferences,第一次啟動時跟隨系統語言。
-8. **無障礙(TalkBack)**:所有可點的元件都有角色與說明(按鈕、開關、單選);輸送帶對 TalkBack 是單一節點,只朗讀「最前面的物品是什麼」並在換成下一件時自動再唸一次,
-   分數、最高分與剩餘命數各合成一句話;分類箱會說明「把最前面的物品送到這裡」;可點的目標至少 48dp,按鈕高度能隨系統字體放大。
-   尚未處理:地點箱子上的白字對橘色底的對比度偏低(約 2:1),以及沒有色盲專用模式。
+1. **Combo multiplier**: consecutive correct sorts build a combo; every 5 adds +1 to the multiplier, up to ×5. A wrong sort or a miss resets it.
+2. **Skills**: every 6 correct sorts alternately grants "Freeze" (the belt stops for 4 seconds) or "Clear" (removes every item on the belt, +5 points each). Up to 3 of each can be stored.
+3. **Leaderboards and campaign progress**: the top 5 Endless scores per difficulty are saved on the device (SharedPreferences), and the game over screen shows a new record. Campaign stars and unlocks are saved locally too. With Firebase configured, Endless scores also go to a **global leaderboard** (Firestore, anonymous sign-in, system-generated player names).
+4. **Synthesized sound + haptics**: sounds come from `ToneGenerator` (no audio files, so no licensing concerns), and wrong sorts vibrate. Both can be turned off separately in Settings.
+5. **Sort feedback animations**: on a correct sort the item flies into the bin, the bin bounces and a `+points` label floats up. On a wrong sort the item bounces back, the bin shakes and flashes red, the screen shakes, a `-1` heart floats up, and the correct bin lights up to show where the item should have gone. The engine only records what was sorted, where, and whether it was right (`GameState.lastSort`); all animation lives in the UI layer.
+6. **Special items and level themes**: so levels aren't just "a bit faster". Gold items are a reward on top of the risk (×3 points), and bombs reverse the habit of tapping, forcing players to look before they tap. From level 3, odd levels draw a theme: **Supply Rush** (denser items), **Bomb Alert** (frequent bombs), **Golden Hour** (lots of gold items), **Express Run** (only two destinations, but faster). Themes never repeat back to back, and the belt takes on the theme's color with a banner. All rules are in `GameEngine` (`LevelTheme`, `nextTheme`); the screen only draws.
+7. **Settings and bilingual UI**: Settings covers sound, vibration, screen shake, wrong-answer hint and difficulty (Easy / Normal / Hard, which changes belt speed and spawn rate). Language switches instantly between Traditional Chinese and English without a restart. All text is in `strings.xml` (`values/` for Chinese, `values-en/` for English), settings are stored in SharedPreferences, and the first launch follows the system language.
+8. **Accessibility (TalkBack)**: every tappable element has a role and a description (buttons, switches, radio buttons). The belt is a single TalkBack node that reads only the front item and re-reads when the next item takes its place.
+   Score, best score and remaining lives are combined into one sentence; each bin says "send the front item here". Touch targets are at least 48dp, and button height grows with the system font size.
+   With the system "remove animations" setting on, end-of-run and result animations are skipped.
+   Not handled yet: white text on the orange bin has low contrast (about 2:1), and there is no color-blind mode.
+9. **End-of-run transitions**: when a run ends, the play screen dims and shows a "Level cleared!" or "Level failed" banner while the items fly away, then the result screen slides up and reveals the stars, score and buttons one by one. Scores are saved the moment the run ends; only the screen switch waits for the animation.
 
-## 專案結構
+## Project structure
 
 ```
 app/src/main/java/com/example/campussupply/
-├── MainActivity.kt        進入點,依畫面狀態切換 Screen,並套用語言設定
-├── GameViewModel.kt       畫面狀態與遊戲進度(`tick(dt)` 推進);儲存與音效由建構子注入(正式組裝見 factory)
+├── MainActivity.kt        Entry point; switches screens by state (with transitions) and applies the language setting
+├── GameViewModel.kt       Screen state and game progress (advanced by `tick(dt)`); storage and sound are injected through the constructor (production wiring in factory)
 ├── game/
 │   ├── Models.kt          Category / ItemType / Difficulty / LevelTheme / BeltItem / GameState
-│   ├── Levels.kt          關卡模式:12 個 LevelDef、四種過關目標 Goal、星數進度 CampaignProgress
-│   └── GameEngine.kt      所有遊戲規則(無盡 + 關卡兩種模式,純 Kotlin,不依賴 Android,可單元測試)
+│   ├── Levels.kt          Campaign: 12 LevelDefs, four Goal types, star progress (CampaignProgress)
+│   └── GameEngine.kt      All game rules (Endless and Campaign; pure Kotlin with no Android dependency, unit-testable)
 ├── data/
-│   ├── Analytics.kt       玩家行為事件的出口(有 Firebase 設定檔時送 Firebase Analytics,否則只寫 Logcat,見 docs/ANALYTICS.md)
-│   ├── CloudServices.kt   Firebase 入口(匿名登入、Crashlytics);沒有 google-services.json 時全部停用
-│   ├── GlobalLeaderboard.kt   無盡模式的 Firestore 全球排行榜
-│   ├── Stores.kt          ScoreStore / SettingsStore / CampaignStore / SoundEffects 介面(ViewModel 只依賴這些)
-│   ├── ScoreRepository.kt 各難度前 5 名高分
-│   ├── CampaignRepository.kt 關卡模式每關的最高星數
-│   ├── SettingsRepository.kt  GameSettings(音效、震動、難度、語言…)的存取
-│   └── SoundPlayer.kt     ToneGenerator 音效
+│   ├── Analytics.kt       Player event output (Firebase Analytics when configured, otherwise Logcat only; see docs/ANALYTICS.md)
+│   ├── CloudServices.kt   Firebase entry point (anonymous sign-in, Crashlytics); all disabled without google-services.json
+│   ├── GlobalLeaderboard.kt   Firestore global leaderboard for Endless
+│   ├── Stores.kt          ScoreStore / SettingsStore / CampaignStore / SoundEffects interfaces (the ViewModel depends only on these)
+│   ├── ScoreRepository.kt Top 5 scores per difficulty
+│   ├── CampaignRepository.kt Best stars per campaign level
+│   ├── SettingsRepository.kt  Reads and writes GameSettings (sound, vibration, difficulty, language…)
+│   └── SoundPlayer.kt     ToneGenerator sounds
 └── ui/
-    ├── Theme.kt           色彩與共用尺寸(Dimens)
+    ├── Theme.kt           Colors and shared sizes (Dimens)
     ├── StartScreen.kt, GameOverScreen.kt, SettingsScreen.kt
-    ├── LevelSelectScreen.kt, LevelResultScreen.kt   選關畫面、關卡結果(過關星星 / 失敗)
-    ├── GameLoop.kt        用 Compose frame clock(withFrameNanos)驅動遊戲,暫停 / 背景時完全停止
-    ├── Localized.kt       讓整個畫面立即改用指定語言的資源
-    ├── PixelUi.kt         像素風元件:九宮格背景、按鈕、面板、開關、圖示(最近鄰縮放)
-    ├── Icons.kt           物品 / 地點 / 技能 → 圖示與文字資源的對應表
-    └── play/              遊玩畫面,依區塊拆開
-        ├── PlayScreen.kt  把各區塊排在一起,協調分類回饋(位置、飛行、畫面震動)
+    ├── LevelSelectScreen.kt, LevelResultScreen.kt   Level select and level result (stars on a clear / retry on a fail)
+    ├── Reveal.kt, Motion.kt   Step-by-step reveal on result screens; reading the system "remove animations" setting
+    ├── GameLoop.kt        Drives the game from the Compose frame clock (withFrameNanos); stops completely when paused or in the background
+    ├── Localized.kt       Switches the whole UI to the chosen language's resources immediately
+    ├── PixelUi.kt         Pixel components: nine-patch backgrounds, buttons, panels, switches, icons (nearest-neighbor scaling)
+    ├── Icons.kt           Maps items / destinations / skills to icons and text resources
+    └── play/              The play screen, split by area
+        ├── PlayScreen.kt  Lays out the areas and coordinates sort feedback (positions, flights, screen shake)
         ├── Hud.kt, GoalBar.kt, Belt.kt, SkillBar.kt, BinRow.kt, PauseOverlay.kt, LevelIntro.kt
-        └── SortFx.kt      分類回饋動畫(飛進箱子、彈回、抖動、得分飄字)
-app/src/main/res/drawable-nodpi/px_*.png   43 張 16x16 像素圖(物品、地點、技能、UI 小圖示)
-app/src/main/res/drawable-nodpi/ui_*.png   14 張 Kenney 九宮格(按鈕與面板)
-docs/art/                  像素圖的產生腳本(Python)、原圖與預覽,美術規範見 docs/ART_STYLE.md
-app/src/main/res/values/strings.xml, values-en/strings.xml   所有介面文字(中文 / 英文)
-app/proguard-rules.pro               release 版的 R8 規則(目前不需要額外規則)
-gradle/libs.versions.toml            依賴與外掛版本集中在這裡(version catalog)
-app/src/test/                        94 個單元測試:GameEngineTest(規則)、LevelEngineTest(關卡模式:目標、星數、改道、換位置、解鎖、每關皆可 3 星過關)、GameViewModelTest(tick、排行榜、設定)、
-                                     ScoreRepositoryTest / SettingsRepositoryTest、StringResourcesTest(中英文字串對應);
-                                     Fakes.kt 是假的儲存與音效
-.github/workflows/ci.yml             每次 push / PR 自動跑單元測試、lint、debug 與 release 組建
+        ├── EndOverlay.kt  The end-of-run banner and falling stars
+        └── SortFx.kt      Sort feedback animations (fly into the bin, bounce back, shake, floating points)
+app/src/main/res/drawable-nodpi/px_*.png   43 pixel sprites at 16x16 (items, destinations, skills, small UI icons)
+app/src/main/res/drawable-nodpi/ui_*.png   14 Kenney nine-patches (buttons and panels)
+docs/art/                  Python scripts that generate the sprites, plus the originals and previews; art guidelines in docs/ART_STYLE.md
+docs/store/                Google Play listing text, screenshots, icon and feature graphic
+app/src/main/res/values/strings.xml, values-en/strings.xml   All UI text (Chinese / English)
+app/proguard-rules.pro               R8 rules for the release build (no extra rules needed so far)
+gradle/libs.versions.toml            Dependency and plugin versions in one place (version catalog)
+app/src/test/                        105 unit tests: GameEngineTest (rules), LevelEngineTest (campaign: goals, stars, redirect, bin swap, unlocks, every level clearable with 3 stars), GameViewModelTest (tick, leaderboards, settings, end-of-run flow),
+                                     GlobalLeaderboardViewModelTest / FirestoreLeaderboardTest, ScoreRepositoryTest / SettingsRepositoryTest, StringResourcesTest (Chinese and English strings match);
+                                     Fakes.kt holds fake storage and sound
+.github/workflows/ci.yml             Runs unit tests, lint, and debug and release builds on every push / PR
 ```
 
-設計重點:**規則(GameEngine)與畫面(Compose)分離**。ViewModel 每個畫面更新(`GameLoop`)呼叫 `engine.update(dt)`,
-把不可變的 `GameState` 快照推到 `StateFlow`,Compose 只負責依狀態繪製;輸送帶用 `Canvas` 畫,物品是 Kenney 九宮格卡片,
-上面疊像素圖(`Icons.kt` 負責對應,所以 `game/` 套件完全不依賴 Android)。
-物品圖示的顏色刻意不跟地點顏色綁定,避免玩家只靠顏色比對就能過關。
+Design principle: **rules (GameEngine) are separate from the screen (Compose)**. On every frame (`GameLoop`) the ViewModel calls `engine.update(dt)`
+and pushes an immutable `GameState` snapshot to a `StateFlow`; Compose only draws from that state. The belt is drawn with `Canvas`, and items are Kenney nine-patch cards
+with a pixel sprite on top (`Icons.kt` does the mapping, so the `game/` package has no Android dependency).
+Item colors are deliberately not tied to destination colors, so players can't clear levels by matching colors alone.
 
-## 建置與執行
+## Build and run
 
-需要 Android Studio(Narwhal 以上)或 **JDK 17–21** 與 Android SDK 36。
-(專案用的 Gradle 8.14 還不支援 JDK 25;如果系統預設是更新的 JDK,請把 `JAVA_HOME` 指到 JDK 17 或 21。)
+You need Android Studio (Narwhal or newer), or **JDK 17–21** with Android SDK 36.
+(The project's Gradle 8.14 doesn't support JDK 25 yet; if your default JDK is newer, point `JAVA_HOME` at JDK 17 or 21.)
 
-雲端功能(Firebase Analytics、Crashlytics、全球排行榜)需要把自己 Firebase 專案的 `google-services.json` 放到 `app/`;
-沒有這個檔案時 App 照樣能建置、離線遊玩,雲端功能自動停用。設定方式見 [docs/ANALYTICS.md](docs/ANALYTICS.md)。
+Cloud features (Firebase Analytics, Crashlytics, the global leaderboard) need your own Firebase project's `google-services.json` in `app/`.
+Without it the app still builds and plays offline, and cloud features turn themselves off. See [docs/ANALYTICS.md](docs/ANALYTICS.md) for setup.
 
 ```bash
-./gradlew testDebugUnitTest   # 單元測試
-./gradlew lintDebug           # Android lint,報告在 app/build/reports/lint-results-debug.html
-./gradlew assembleDebug       # 產生 app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease     # 啟用 R8 縮小的 release 版(未簽章,約 1 MB;要上架或安裝需自行設定簽章)
+./gradlew testDebugUnitTest   # unit tests
+./gradlew lintDebug           # Android lint; report at app/build/reports/lint-results-debug.html
+./gradlew assembleDebug       # builds app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease     # R8-shrunk release build (unsigned unless signing is configured)
 ```
 
-或直接用 Android Studio 開啟專案資料夾,按 Run。minSdk 24。第一次建置時 Android Studio 會自動產生 `local.properties`(SDK 路徑,已被 git 忽略)。
+Or open the project folder in Android Studio and press Run. minSdk 24. On the first build Android Studio creates `local.properties` (the SDK path, ignored by git).
 
-關於 release 版:`allowBackup` 已關閉(排行榜與設定不會被雲端備份或搬到新手機);
-`applicationId` 是 `io.github.mace6728.campusrush`(上架後不能再改;程式內部的 package 仍是 `com.example.campussupply`,玩家看不到)。
+About the release build: `allowBackup` is off (leaderboards and settings aren't backed up to the cloud or moved to a new phone).
+The `applicationId` is `io.github.mace6728.campusrush` (it can't change after publishing; the internal Kotlin package is still `com.example.campussupply`, which players never see).
 
 ## CI / CD
 
-使用 GitHub Actions(`.github/workflows/`):
+GitHub Actions (`.github/workflows/`):
 
-- **CI**(`ci.yml`):push 到 `main` 與每個 Pull Request 都會跑單元測試 + `assembleDebug`(產出 debug APK 可從該次 run 的 Artifacts 下載),以及另一個 job 跑 Android lint。
-- **Release**(`release.yml`):推送 `v*` 標籤即自動建置 APK、上架用的 AAB,並建立 GitHub Release:
+- **CI** (`ci.yml`): every push to `main` and every pull request runs the unit tests and `assembleDebug` (the debug APK is downloadable from that run's Artifacts), plus Android lint in a separate job.
+- **Release** (`release.yml`): pushing a `v*` tag builds an APK and the AAB for Google Play, and creates a GitHub Release:
   ```bash
   git tag v1.0.1 && git push origin v1.0.1
   ```
-  若 repo 設定了 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 四個 Secrets,發佈的是簽章的 release APK;沒設定則退而發佈 debug APK。
-  另外設定 `GOOGLE_SERVICES_JSON_BASE64`(`app/google-services.json` 的 base64)時,發佈的版本才會啟用 Firebase。
-  產生 keystore 並轉成 base64:`keytool -genkeypair -v -keystore release.jks -alias campus -keyalg RSA -keysize 2048 -validity 10000` 然後 `base64 -w0 release.jks`。**keystore 本身不要提交進 repo。**
-- **Dependabot**(`dependabot.yml`):每週檢查 GitHub Actions 與 Gradle 依賴更新,各合併成一個 PR。
-  需要 AGP 9 / compileSdk 37 的 AndroidX 新版本先被排除,等做 AGP 9 遷移時再打開。
+  With the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` secrets set, the release is signed; without them it falls back to a debug APK.
+  Set `GOOGLE_SERVICES_JSON_BASE64` (the base64 of `app/google-services.json`) as well for the release to include Firebase.
+  To create an upload key and encode it: `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`, then `base64 -w0 upload.jks`. **Never commit the keystore to the repo.**
+- **Dependabot** (`dependabot.yml`): checks GitHub Actions and Gradle dependencies weekly, grouping each into one PR.
+  AndroidX versions that need AGP 9 / compileSdk 37 (and Gradle 9) are excluded until the AGP 9 migration.
 
-發版前記得先調整 `app/build.gradle.kts` 的 `versionCode` / `versionName`。
-上架 Google Play 的完整流程見 [docs/RELEASE.md](docs/RELEASE.md),隱私權政策公開在 <https://mace6728.github.io/Android-Game/privacy/>(原始檔 [docs/privacy/index.html](docs/privacy/index.html))。
+Before a release, bump `versionCode` / `versionName` in `app/build.gradle.kts`.
+The full Google Play process is in [docs/RELEASE.md](docs/RELEASE.md). The privacy policy is public at <https://mace6728.github.io/Android-Game/privacy/> (source: [docs/privacy/index.html](docs/privacy/index.html)).
 
-## 素材與版權
+## Assets and licenses
 
-- 物品、地點、技能與小圖示(`res/drawable-nodpi/px_*.png`):**自己畫的** 16x16 像素圖,
-  由 `docs/art/gen_items.py`、`docs/art/gen_icons.py` 用程式產生(矩形、橢圓、線與自動描邊),無外部素材。
-- 按鈕與面板(`res/drawable-nodpi/ui_*.png`):[Kenney Pixel UI Pack](https://kenney.nl/assets/pixel-ui-pack)(Kenney Vleugels,www.kenney.nl),
-  授權 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)(公有領域,可商用,署名非強制,這裡仍註明出處)。
-  只取用其中的九宮格按鈕與面板,在 `PixelUi.kt` 以最近鄰縮放繪製;輸送帶與動畫以 Compose 繪製。
-- 字型:目前使用系統預設字型(尚未換成像素字型)。
-- (已移除)原本使用的 Material Symbols 向量圖示不再使用。
-- 音效:系統 `ToneGenerator` 即時合成,無音檔。
-- 僅致敬原作的「分類」玩法;名稱、主題、文字皆為原創。
+- Items, destinations, skills and small icons (`res/drawable-nodpi/px_*.png`): **drawn for this project** as 16x16 pixel art,
+  generated by `docs/art/gen_items.py` and `docs/art/gen_icons.py` (rectangles, ellipses, lines and automatic outlines), with no outside assets.
+- Buttons and panels (`res/drawable-nodpi/ui_*.png`): [Kenney Pixel UI Pack](https://kenney.nl/assets/pixel-ui-pack) (Kenney Vleugels, www.kenney.nl),
+  licensed [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain, commercial use allowed, attribution optional but given here).
+  Only the nine-patch buttons and panels are used, drawn with nearest-neighbor scaling in `PixelUi.kt`; the belt and animations are drawn in Compose.
+- Font: the system default (not a pixel font yet).
+- Sound: synthesized live with the system `ToneGenerator`; no audio files.
+- Only the original's sorting gameplay is borrowed; the name, theme and text are original.
 
-## AI 使用報告
+## AI usage report
 
-見 [docs/AI_USAGE_REPORT.md](docs/AI_USAGE_REPORT.md)。
+See [docs/AI_USAGE_REPORT.md](docs/AI_USAGE_REPORT.md) (in Chinese).
