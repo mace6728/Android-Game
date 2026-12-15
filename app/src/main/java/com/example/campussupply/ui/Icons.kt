@@ -45,12 +45,15 @@ fun Category.iconRes(): Int = when (this) {
     Category.DORM -> R.drawable.px_cat_dorm
 }
 
-/** 地點按鈕的底色:圖書館藍、餐廳橘、社團綠、宿舍石板灰(Kenney 沒有紫色,用偏紫的灰)。 */
+/**
+ * 地點按鈕的底色:圖書館藍、餐廳橘、社團藍綠、宿舍紅紫。用 Okabe-Ito 色盲友善色盤,
+ * 色弱玩家也分得出四個地點;選關卡片也輪流用這四色。其他按鈕(再玩一次、下一關…)維持 Kenney 原色。
+ */
 internal fun Category.tone(): PixelTone = when (this) {
-    Category.LIBRARY -> PixelTone.Blue
-    Category.CAFETERIA -> PixelTone.Orange
-    Category.CLUB -> PixelTone.Green
-    Category.DORM -> PixelTone.Slate
+    Category.LIBRARY -> PixelTone.BinLibrary
+    Category.CAFETERIA -> PixelTone.BinCafeteria
+    Category.CLUB -> PixelTone.BinClub
+    Category.DORM -> PixelTone.BinDorm
 }
 
 @DrawableRes

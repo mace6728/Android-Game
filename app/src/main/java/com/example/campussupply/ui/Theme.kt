@@ -26,11 +26,12 @@ object Dimens {
     val CardRadius = 16.dp
 }
 
+/** 地點的代表色,和地點按鈕同一組(Okabe-Ito 色盲友善色盤,見 docs/art/gen_bin_buttons.py)。 */
 fun Category.color(): Color = when (this) {
-    Category.LIBRARY -> Color(0xFF3F7CE0)
-    Category.CAFETERIA -> Color(0xFFF29A2E)
-    Category.CLUB -> Color(0xFF3DB36B)
-    Category.DORM -> Color(0xFF8E5BD6)
+    Category.LIBRARY -> Color(0xFF0072B2)
+    Category.CAFETERIA -> Color(0xFFE69F00)
+    Category.CLUB -> Color(0xFF009E73)
+    Category.DORM -> Color(0xFFCC79A7)
 }
 
 private val Scheme = lightColorScheme(
