@@ -32,7 +32,7 @@
 | | `item_ruler` 直尺(斜放,一側有刻度) | 淺木色 |
 | | `item_eraser` 橡皮擦(立體,藍色紙套) | 白加藍 |
 | | `item_calculator` 計算機 | 灰加綠螢幕 |
-| | `item_globe` 地球儀 | 藍加綠,木頭支架 |
+| | `item_library_card` 借書證(大頭照、條碼) | 白加藍抬頭 |
 | 餐廳 | `item_noodles` 拉麵(筷子夾麵) | 藍碗加黃麵 |
 | | `item_rice_bowl` 飯糰 | 白加深灰 |
 | | `item_burger` 漢堡 | 橘 |

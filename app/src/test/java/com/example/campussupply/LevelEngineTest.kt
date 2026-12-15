@@ -347,7 +347,7 @@ class LevelEngineTest {
         val p = CampaignProgress()
         assertEquals(8, p.unlockedItemCount)
         assertFalse(p.endlessUnlocked)
-        assertFalse(p.isItemUnlocked(ItemType.GLOBE))
+        assertFalse(p.isItemUnlocked(ItemType.LIBRARY_CARD))
         assertTrue(p.isItemUnlocked(ItemType.BOOK))
     }
 

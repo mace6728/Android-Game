@@ -244,22 +244,20 @@ def sprite_calculator():  # 計算機
     return g
 
 
-def sprite_globe():  # 地球儀
+def sprite_library_card():  # 借書證:藍色抬頭、大頭照、姓名欄、條碼
     g = new_grid()
-    ellipse(g, 7.5, 6.5, 5.2, 5.2, "b")
-    for y in range(SIZE):           # 陸地
-        for x in range(SIZE):
-            if g[y][x] == "b" and (((x - 5) ** 2 + (y - 4.5) ** 2) < 5 or ((x - 9.5) ** 2 / 2 + (y - 8) ** 2) < 3.5):
-                g[y][x] = "g"
-    shade(g, "b", "B", 3.0, 7.5, 6.5)
-    shade(g, "g", "G", 3.0, 7.5, 6.5)
-    px(g, 4, 3, "f")
-    px(g, 3, 4, "f")
-    for a in range(-40, 140, 6):    # 弧形支架
-        r = math.radians(a)
-        px(g, round(7.5 + 6.6 * math.cos(r) - 0.5), round(6.5 + 6.6 * math.sin(r) - 0.5), "n")
-    rect(g, 7, 13, 8, 13, "N")
-    rect(g, 4, 14, 11, 14, "N")
+    rect(g, 1, 3, 14, 12, "w")
+    rect(g, 1, 3, 14, 5, "b")           # 抬頭
+    rect(g, 3, 4, 6, 4, "f")            # 抬頭上的字
+    rect(g, 1, 12, 14, 12, "l")         # 卡片下緣陰影
+    rect(g, 14, 6, 14, 12, "l")
+    rect(g, 2, 7, 6, 11, "f")           # 大頭照:頭 + 肩膀
+    rect(g, 3, 7, 5, 9, "a")
+    rect(g, 3, 7, 5, 7, "N")            # 頭髮
+    rect(g, 2, 10, 6, 11, "e")
+    rect(g, 8, 7, 13, 7, "s")           # 姓名欄
+    for x in (8, 10, 11, 13):           # 條碼(線之間留空)
+        rect(g, x, 9, x, 11, "d")
     outline(g)
     return g
 
@@ -781,7 +779,7 @@ def sprite_slippers():  # 室內拖鞋(一雙,從上面看)
 # 順序與 ItemType 一致(每個地點 8 件)
 SPRITES = [
     ("book", sprite_book), ("notes", sprite_notes), ("pencil", sprite_pencil), ("textbook", sprite_textbook),
-    ("ruler", sprite_ruler), ("eraser", sprite_eraser), ("calculator", sprite_calculator), ("globe", sprite_globe),
+    ("ruler", sprite_ruler), ("eraser", sprite_eraser), ("calculator", sprite_calculator), ("library_card", sprite_library_card),
     ("noodles", sprite_noodles), ("rice_bowl", sprite_rice_bowl), ("burger", sprite_burger), ("apple", sprite_apple),
     ("bubble_tea", sprite_bubble_tea), ("bento", sprite_bento), ("pizza", sprite_pizza), ("donut", sprite_donut),
     ("soccer", sprite_soccer), ("music", sprite_music), ("basketball", sprite_basketball), ("palette", sprite_palette),

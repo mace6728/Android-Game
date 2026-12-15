@@ -25,7 +25,7 @@ fun ItemType.iconRes(): Int = when (this) {
     ItemType.RULER -> R.drawable.px_item_ruler
     ItemType.ERASER -> R.drawable.px_item_eraser
     ItemType.CALCULATOR -> R.drawable.px_item_calculator
-    ItemType.GLOBE -> R.drawable.px_item_globe
+    ItemType.LIBRARY_CARD -> R.drawable.px_item_library_card
     ItemType.NOODLES -> R.drawable.px_item_noodles
     ItemType.RICE_BOWL -> R.drawable.px_item_rice_bowl
     ItemType.BURGER -> R.drawable.px_item_burger
@@ -89,7 +89,7 @@ fun ItemType.labelRes(): Int = when (this) {
     ItemType.RULER -> R.string.item_ruler
     ItemType.ERASER -> R.string.item_eraser
     ItemType.CALCULATOR -> R.string.item_calculator
-    ItemType.GLOBE -> R.string.item_globe
+    ItemType.LIBRARY_CARD -> R.string.item_library_card
     ItemType.NOODLES -> R.string.item_noodles
     ItemType.RICE_BOWL -> R.string.item_rice_bowl
     ItemType.BURGER -> R.string.item_burger

@@ -20,7 +20,7 @@ enum class ItemType(val category: Category?) {
     RULER(Category.LIBRARY),
     ERASER(Category.LIBRARY),
     CALCULATOR(Category.LIBRARY),
-    GLOBE(Category.LIBRARY),
+    LIBRARY_CARD(Category.LIBRARY),
 
     NOODLES(Category.CAFETERIA),
     RICE_BOWL(Category.CAFETERIA),
