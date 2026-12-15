@@ -5,6 +5,8 @@ import com.example.campussupply.game.Category
 import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameEvent
 import com.example.campussupply.game.Goal
+import com.example.campussupply.game.ItemType
+import com.example.campussupply.game.ItemUnlocks
 import com.example.campussupply.game.LevelDef
 import com.example.campussupply.game.Levels
 import com.example.campussupply.game.Phase
@@ -313,5 +315,50 @@ class LevelEngineTest {
         assertEquals(3, p.starsOf(1))
         assertEquals(3, p.totalStars)
         assertEquals(Levels.count * 3, p.maxStars)
+    }
+
+    // ── 物品漸進式解鎖 ──
+
+    @Test
+    fun `level 1 opens two items per destination and the last level opens all eight`() {
+        val first = Levels.byNumber(1)!!
+        first.itemCategories.forEach { c -> assertEquals("$c", 2, first.itemPool.count { it.category == c }) }
+        val last = Levels.all.last()
+        last.itemCategories.forEach { c -> assertEquals("$c", 8, last.itemPool.count { it.category == c }) }
+    }
+
+    @Test
+    fun `items unlock gradually and never lock again`() {
+        (2..Levels.count).forEach { n ->
+            assertTrue("關卡 $n", ItemUnlocks.perCategory(n) >= ItemUnlocks.perCategory(n - 1))
+        }
+        ItemUnlocks.sortable.forEach { item ->
+            val at = ItemUnlocks.unlockLevel(item)
+            assertTrue("$item", at in 1..Levels.count)
+            assertTrue("$item", (at..Levels.count).all { ItemUnlocks.isOpenAt(item, it) })
+            if (at > 1) assertFalse("$item", ItemUnlocks.isOpenAt(item, at - 1))
+        }
+        val announced = (2..Levels.count).flatMap { ItemUnlocks.newAt(it) }
+        assertEquals(ItemUnlocks.sortable.count { ItemUnlocks.unlockLevel(it) > 1 }, announced.size)
+    }
+
+    @Test
+    fun `a new player has eight items and endless is locked`() {
+        val p = CampaignProgress()
+        assertEquals(8, p.unlockedItemCount)
+        assertFalse(p.endlessUnlocked)
+        assertFalse(p.isItemUnlocked(ItemType.GLOBE))
+        assertTrue(p.isItemUnlocked(ItemType.BOOK))
+    }
+
+    @Test
+    fun `reaching the last level unlocks every item and endless`() {
+        var p = CampaignProgress()
+        (1 until Levels.count - 1).forEach { p = p.withResult(it, 1) }
+        assertFalse(p.endlessUnlocked)
+        p = p.withResult(Levels.count - 1, 1)
+        assertEquals(Levels.count, p.highestUnlocked)
+        assertEquals(ItemUnlocks.sortable.size, p.unlockedItemCount)
+        assertTrue(p.endlessUnlocked)
     }
 }

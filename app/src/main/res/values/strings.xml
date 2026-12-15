@@ -21,6 +21,16 @@
     <string name="start_endless">無盡模式</string>
     <string name="start_stars_total">已獲得 %1$d / %2$d 顆星</string>
     <string name="start_settings">設定</string>
+    <string name="start_endless_locked">解鎖全部物品後開放(打到第 %1$d 關)</string>
+    <string name="start_leaderboard">排行榜</string>
+    <string name="dialog_close">關閉</string>
+    <string name="howto_unlock">一開始每個地點只有 2 種物品,越後面的關卡出現越多;全部解鎖後開放無盡模式。</string>
+    <string name="guide_title">物品圖鑑</string>
+    <string name="guide_count">已解鎖 %1$d / %2$d 種物品</string>
+    <string name="guide_unlock_at">第 %1$d 關</string>
+    <string name="guide_locked_a11y">未解鎖,第 %1$d 關開放</string>
+    <string name="result_new_items">下一關的新物品</string>
+    <string name="result_endless_unlocked">全部物品都解鎖了,無盡模式開放!</string>
     <string name="howto_title">玩法</string>
     <string name="howto_sort">物品從輸送帶落下,點下方的地點,把最靠近底線的那一件送到正確的地方。</string>
     <string name="howto_campaign">關卡模式共 %1$d 關,每關有不同的目標與規則,過關拿星星並解鎖下一關。</string>

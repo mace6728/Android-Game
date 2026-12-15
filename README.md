@@ -21,7 +21,8 @@ Items fall down the conveyor belt. Tap a destination at the bottom of the screen
 ### Two modes
 
 - **Campaign** (the main mode): 12 levels, each with its own **goal and rules**, so it's not just "the same thing, faster". A clear earns 1–3 stars depending on lives lost (no lives lost = 3 stars). Each level unlocks the next, and stars and progress are saved on the device.
-- **Endless**: play until the lives run out. Every 10 correct sorts raises the level (level 1 has 2 destinations, level 2 has 3, level 3 and up have 4, and speed and spawn rate rise each level). Scores go on the leaderboards.
+  **Items unlock gradually**: each destination starts with 2 items and later levels add more (3 at level 3, 4 at level 5, up to all 8 at level 12). Clearing a level previews the items the next level adds, and the **Item guide** on the start screen shows every item's destination and which ones are still locked.
+- **Endless**: opens once every item is unlocked (reach level 12). Play until the lives run out. Every 10 correct sorts raises the level (level 1 has 2 destinations, level 2 has 3, level 3 and up have 4, and speed and spawn rate rise each level). Scores go on the leaderboards.
   Endless also has **special items**: **gold items** (with a star badge) are worth 3× points; **bombs** belong nowhere and explode if tapped, costing a life, so the right move is to leave them alone and let them fall past the line (no life lost).
   From level 3, odd levels draw a **level theme** (Supply Rush, Bomb Alert, Golden Hour, Express Run); even levels are normal so players can breathe. Campaign levels set their own rules and never use special items or themes.
 
@@ -66,6 +67,7 @@ Unit tests check that every level is well-formed and that a player who makes no 
    With the system "remove animations" setting on, end-of-run and result animations are skipped.
    Not handled yet: white text on the orange bin has low contrast (about 2:1), and there is no color-blind mode.
 9. **End-of-run transitions**: when a run ends, the play screen dims and shows a "Level cleared!" or "Level failed" banner while the items fly away, then the result screen slides up and reveals the stars, score and buttons one by one. Scores are saved the moment the run ends; only the screen switch waits for the animation.
+10. **Item unlocks and the item guide**: the unlock schedule lives in `ItemUnlocks` (`game/Levels.kt`), so each level's item pool and the player's unlocked items come from the same rule. The start screen keeps only the two modes up front; How to play and the leaderboards open in dialogs, and the item guide is its own screen.
 
 ## Project structure
 
@@ -107,7 +109,7 @@ docs/store/                Google Play listing text, screenshots, icon and featu
 app/src/main/res/values/strings.xml, values-en/strings.xml   All UI text (Chinese / English)
 app/proguard-rules.pro               R8 rules for the release build (no extra rules needed so far)
 gradle/libs.versions.toml            Dependency and plugin versions in one place (version catalog)
-app/src/test/                        108 unit tests: GameEngineTest (rules), LevelEngineTest (campaign: goals, stars, redirect, bin swap, unlocks, every level clearable with 3 stars), GameViewModelTest (tick, leaderboards, settings, end-of-run flow),
+app/src/test/                        112 unit tests: GameEngineTest (rules), LevelEngineTest (campaign: goals, stars, redirect, bin swap, unlocks, every level clearable with 3 stars), GameViewModelTest (tick, leaderboards, settings, end-of-run flow),
                                      GlobalLeaderboardViewModelTest / FirestoreLeaderboardTest, ScoreRepositoryTest / SettingsRepositoryTest, StringResourcesTest (Chinese and English strings match);
                                      Fakes.kt holds fake storage and sound
 .github/workflows/ci.yml             Runs unit tests, lint, and debug and release builds on every push / PR

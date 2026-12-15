@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -17,6 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.campussupply.R
 import com.example.campussupply.data.GlobalBoard
 import com.example.campussupply.game.CampaignProgress
@@ -43,6 +49,7 @@ fun StartScreen(
     onCampaign: () -> Unit,
     onEndless: () -> Unit,
     onSettings: () -> Unit,
+    onItemGuide: () -> Unit,
     onRefreshGlobal: () -> Unit,
 ) {
     Column(
@@ -109,46 +116,120 @@ fun StartScreen(
             )
         }
         Spacer(Modifier.height(8.dp))
-        PixelButton(PixelTone.Orange, onEndless, Modifier.fillMaxWidth().height(60.dp)) {
+        // 無盡模式要等所有物品都解鎖(打到最後一關)才開放。
+        val endlessOpen = progress.endlessUnlocked
+        PixelButton(
+            if (endlessOpen) PixelTone.Orange else PixelTone.Grey,
+            onEndless,
+            Modifier.fillMaxWidth().height(60.dp),
+            enabled = endlessOpen,
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GameIcon(R.drawable.px_ui_fire, 32.dp)
+                GameIcon(if (endlessOpen) R.drawable.px_ui_fire else R.drawable.px_ui_lock, 32.dp)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.start_endless), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                Text(
+                    stringResource(R.string.start_endless),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (endlessOpen) Color.White else Ink.copy(alpha = 0.6f),
+                )
             }
         }
-        Spacer(Modifier.height(10.dp))
-        PixelButton(PixelTone.Grey, onSettings, Modifier.width(200.dp).height(56.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GameIcon(R.drawable.px_ui_settings, 32.dp)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.start_settings), color = Ink, fontWeight = FontWeight.Bold)
-            }
+        if (!endlessOpen) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.start_endless_locked, Levels.count),
+                fontSize = 13.sp,
+                color = Ink.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center,
+            )
         }
-
-        Spacer(Modifier.height(16.dp))
-        InfoCard(
-            title = stringResource(R.string.howto_title),
-            lines = listOf(
-                R.drawable.px_ui_package to stringResource(R.string.howto_sort),
-                R.drawable.px_ui_star to stringResource(R.string.howto_campaign, Levels.count),
-                R.drawable.px_ui_heart to stringResource(R.string.howto_lives),
-                R.drawable.px_ui_fire to stringResource(R.string.howto_combo),
-                R.drawable.px_skill_freeze to stringResource(R.string.howto_skills),
-                R.drawable.px_item_bomb to stringResource(R.string.howto_special),
-            ),
-        )
         Spacer(Modifier.height(12.dp))
-        InfoCard(
-            title = stringResource(R.string.leaderboard_title, stringResource(difficulty.labelRes())),
-            titleIcon = R.drawable.px_ui_trophy,
-            lines = if (topScores.isEmpty()) listOf(null to stringResource(R.string.leaderboard_empty))
-            else topScores.mapIndexed { i, s -> null to stringResource(R.string.leaderboard_row, i + 1, s) },
-        )
-        if (globalBoard != GlobalBoard.Unavailable) {
-            Spacer(Modifier.height(12.dp))
-            GlobalBoardCard(globalBoard, difficulty, onRefreshGlobal)
+
+        // 次要功能收進按鈕:玩法、排行榜用對話框,物品圖鑑與設定是獨立畫面。
+        var dialog by rememberSaveable { mutableStateOf(StartDialog.None) }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallMenuButton(R.drawable.px_ui_hint, stringResource(R.string.howto_title), Modifier.weight(1f)) {
+                    dialog = StartDialog.HowTo
+                }
+                SmallMenuButton(R.drawable.px_ui_trophy, stringResource(R.string.start_leaderboard), Modifier.weight(1f)) {
+                    dialog = StartDialog.Leaderboard
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallMenuButton(R.drawable.px_ui_package, stringResource(R.string.guide_title), Modifier.weight(1f), onItemGuide)
+                SmallMenuButton(R.drawable.px_ui_settings, stringResource(R.string.start_settings), Modifier.weight(1f), onSettings)
+            }
         }
         Spacer(Modifier.height(24.dp))
+
+        when (dialog) {
+            StartDialog.None -> Unit
+            StartDialog.HowTo -> PixelDialog(onDismiss = { dialog = StartDialog.None }) {
+                InfoCard(
+                    title = stringResource(R.string.howto_title),
+                    lines = listOf(
+                        R.drawable.px_ui_package to stringResource(R.string.howto_sort),
+                        R.drawable.px_ui_star to stringResource(R.string.howto_campaign, Levels.count),
+                        R.drawable.px_ui_lock to stringResource(R.string.howto_unlock),
+                        R.drawable.px_ui_heart to stringResource(R.string.howto_lives),
+                        R.drawable.px_ui_fire to stringResource(R.string.howto_combo),
+                        R.drawable.px_skill_freeze to stringResource(R.string.howto_skills),
+                        R.drawable.px_item_bomb to stringResource(R.string.howto_special),
+                    ),
+                )
+            }
+            StartDialog.Leaderboard -> PixelDialog(onDismiss = { dialog = StartDialog.None }) {
+                InfoCard(
+                    title = stringResource(R.string.leaderboard_title, stringResource(difficulty.labelRes())),
+                    titleIcon = R.drawable.px_ui_trophy,
+                    lines = if (topScores.isEmpty()) listOf(null to stringResource(R.string.leaderboard_empty))
+                    else topScores.mapIndexed { i, s -> null to stringResource(R.string.leaderboard_row, i + 1, s) },
+                )
+                if (globalBoard != GlobalBoard.Unavailable) {
+                    Spacer(Modifier.height(12.dp))
+                    GlobalBoardCard(globalBoard, difficulty, onRefreshGlobal)
+                }
+            }
+        }
+    }
+}
+
+private enum class StartDialog { None, HowTo, Leaderboard }
+
+@Composable
+private fun SmallMenuButton(icon: Int, label: String, modifier: Modifier, onClick: () -> Unit) {
+    PixelButton(PixelTone.Grey, onClick, modifier.heightIn(min = 56.dp)) {
+        Row(
+            Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            GameIcon(icon, 32.dp)
+            Text(label, color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        }
+    }
+}
+
+/** 蓋在畫面上的對話框:內容可以捲動,下方一顆「關閉」;按返回鍵或點外面也會關。 */
+@Composable
+private fun PixelDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 620.dp)
+                .ninePatch(R.drawable.ui_panel_tan)
+                .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { content() }
+            Spacer(Modifier.height(12.dp))
+            PixelButton(PixelTone.Grey, onDismiss, Modifier.width(160.dp).height(56.dp)) {
+                Text(stringResource(R.string.dialog_close), color = Ink, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
