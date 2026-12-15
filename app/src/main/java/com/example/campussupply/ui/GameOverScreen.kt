@@ -81,7 +81,7 @@ fun GameOverScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(16.dp))
-        GameIcon(R.drawable.px_ui_package, 80.dp)
+        GameIcon(R.drawable.px_ui_heart_broken, 80.dp)
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(R.string.over_title),

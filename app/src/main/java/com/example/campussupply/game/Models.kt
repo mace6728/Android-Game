@@ -99,6 +99,15 @@ data class SortEffect(
     val points: Int,
 )
 
+/**
+ * 最近一次「物品掉過分類線」:[items] 是剛掉下去的物品(含炸彈,位置停在底線),給 UI 播放掉落動畫。
+ * [seq] 每次遞增,UI 靠它判斷「這是新的一次」。
+ */
+data class MissEffect(
+    val seq: Int,
+    val items: List<BeltItem>,
+)
+
 /** 可使用的技能。 */
 enum class Skill {
     FREEZE,
@@ -154,6 +163,8 @@ data class GameState(
     val resultFlash: Float = 0f,
     /** 最近一次分類的動畫資料;沒分類過時為 null。 */
     val lastSort: SortEffect? = null,
+    /** 最近一次物品掉過分類線的動畫資料;沒掉過時為 null。 */
+    val lastMiss: MissEffect? = null,
     /** 輸送帶累積位移,UI 拿來畫移動的條紋。 */
     val beltOffset: Float = 0f,
     /** 本局是否打破最高分(由 ViewModel 在結束時填入)。 */

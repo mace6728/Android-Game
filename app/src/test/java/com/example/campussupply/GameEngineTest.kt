@@ -263,6 +263,31 @@ class GameEngineTest {
     }
 
     @Test
+    fun `missed item is reported for the drop animation`() {
+        val e = engine()
+        var missed = false
+        repeat(2000) {
+            if (!missed && GameEvent.Missed in e.update(0.05f)) missed = true
+        }
+        val miss = e.snapshot().lastMiss!!
+        assertTrue(miss.seq >= 1)
+        assertTrue(miss.items.isNotEmpty())
+        assertTrue(miss.items.all { it.y == 1f })
+    }
+
+    @Test
+    fun `a dropped bomb still gets a drop animation`() {
+        val e = engine()
+        e.spawnForTest(ItemType.BOMB)
+        var bombDropped = false
+        repeat(100) {
+            e.update(0.05f)
+            if (e.snapshot().lastMiss?.items?.any { it.isBomb } == true) bombDropped = true
+        }
+        assertTrue(bombDropped)
+    }
+
+    @Test
     fun `a bomb that falls past the line is harmless`() {
         val e = engine()
         e.spawnForTest(ItemType.BOMB)

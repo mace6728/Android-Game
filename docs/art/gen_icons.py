@@ -122,6 +122,30 @@ def ui_heart():
     return g
 
 
+def ui_heart_broken():  # 關卡失敗:裂成兩半的愛心(和 HUD 的生命愛心同一顆)
+    g = new_grid()
+    rows = {3: (3, 6), 4: (2, 7), 5: (2, 13), 6: (2, 13), 7: (2, 13), 8: (3, 12), 9: (4, 11), 10: (5, 10), 11: (6, 9), 12: (7, 8)}
+    spans(g, rows, "r")
+    span(g, 3, 9, 12, "r")
+    span(g, 4, 8, 13, "r")
+    shade(g, "r", "R", 6.0, 8, 7)
+    px(g, 4, 4, "h")
+    px(g, 3, 5, "h")
+    px(g, 4, 5, "h")
+    crack = {3: 8, 4: 8, 5: 7, 6: 7, 7: 8, 8: 9, 9: 8, 10: 7, 11: 7, 12: 8}  # 鋸齒狀的裂痕
+    out = new_grid()
+    for y, cx in crack.items():                    # 裂痕左邊往左挪 1 格、右邊往右挪 1 格
+        for x in range(16):
+            c = g[y][x]
+            if c is None or x == cx:
+                continue
+            nx = x - 1 if x < cx else x + 1
+            if 0 <= nx < 16:
+                out[y][nx] = c
+    outline(out)
+    return out
+
+
 def ui_star():
     g = new_grid()
     spans(g, {1: (7, 8), 2: (7, 8), 3: (6, 9), 4: (6, 9), 5: (1, 14), 6: (2, 13), 7: (3, 12), 8: (4, 11),
@@ -403,7 +427,7 @@ def ui_shipping():
 SPRITES = [
     ("cat_library", cat_library), ("cat_cafeteria", cat_cafeteria), ("cat_club", cat_club), ("cat_dorm", cat_dorm),
     ("skill_freeze", skill_freeze), ("skill_clear", skill_clear),
-    ("ui_heart", ui_heart), ("ui_star", ui_star), ("ui_trophy", ui_trophy), ("ui_fire", ui_fire),
+    ("ui_heart", ui_heart), ("ui_heart_broken", ui_heart_broken), ("ui_star", ui_star), ("ui_trophy", ui_trophy), ("ui_fire", ui_fire),
     ("ui_play", ui_play), ("ui_pause", ui_pause), ("ui_back", ui_back), ("ui_replay", ui_replay),
     ("ui_settings", ui_settings), ("ui_volume_on", ui_volume_on), ("ui_volume_off", ui_volume_off),
     ("ui_vibration", ui_vibration), ("ui_shake", ui_shake), ("ui_hint", ui_hint), ("ui_speed", ui_speed),

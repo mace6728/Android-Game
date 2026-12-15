@@ -61,6 +61,7 @@ class GameEngine(private val random: Random = Random.Default) {
 
     /** 分類動畫的流水號;reset 時刻意不歸零,讓 UI 永遠能分辨新舊。 */
     private var sortSeq = 0
+    private var missSeq = 0
 
     private fun newState() = GameState(bins = Category.entries.take(2))
 
@@ -131,8 +132,12 @@ class GameEngine(private val random: Random = Random.Default) {
         s = s.copy(beltOffset = s.beltOffset + speed * dt, elapsed = s.elapsed + dt)
 
         // 掉過分類線 = 漏接;炸彈掉過去則是安全的,悄悄消失。
-        val fallen = items.count { it.y >= 1f && !it.isBomb }
+        val dropped = items.filter { it.y >= 1f }
+        val fallen = dropped.count { !it.isBomb }
         items = items.filter { it.y < 1f }
+        if (dropped.isNotEmpty()) {
+            s = s.copy(lastMiss = MissEffect(++missSeq, dropped.map { it.copy(y = 1f) }))
+        }
         if (fallen > 0) {
             s = s.copy(
                 lives = s.lives - fallen,

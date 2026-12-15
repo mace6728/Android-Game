@@ -99,7 +99,7 @@ internal fun EndOverlay(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            GameIcon(if (won) R.drawable.px_ui_trophy else R.drawable.px_ui_package, 48.dp)
+            GameIcon(if (won) R.drawable.px_ui_trophy else R.drawable.px_ui_heart_broken, 48.dp)
             Text(
                 title,
                 color = Color.White,
