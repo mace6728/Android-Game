@@ -1,5 +1,9 @@
 package com.example.campussupply.ui.play
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,6 +31,7 @@ import com.example.campussupply.ui.Danger
 import com.example.campussupply.ui.Ink
 import com.example.campussupply.ui.color
 import com.example.campussupply.ui.labelRes
+import com.example.campussupply.ui.rememberReduceMotion
 import com.example.campussupply.ui.text
 
 /** 關卡模式 HUD:目標文字、進度條,以及改道規則的提醒(玩的過程中要一直看得到)。 */
@@ -34,6 +40,14 @@ internal fun GoalBar(def: LevelDef, state: GameState) {
     val target = def.goal.target
     val progress = minOf(def.goal.progress(state), target)
     val description = stringResource(R.string.hud_goal_progress, def.goal.text(), progress, target)
+    // 進度條滑到新的位置,不要一格一格跳。用彈簧而不是固定時長:「撐過 N 秒」的關卡每一幀都在更新目標值,
+    // 彈簧換目標時不會重新起步,看起來仍然連續。系統關掉動畫時直接跳到位。
+    val reduceMotion = rememberReduceMotion()
+    val fraction by animateFloatAsState(
+        targetValue = if (target == 0) 0f else progress.toFloat() / target,
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "goalProgress",
+    )
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -72,7 +86,7 @@ internal fun GoalBar(def: LevelDef, state: GameState) {
         ) {
             Box(
                 Modifier
-                    .fillMaxWidth(if (target == 0) 0f else progress.toFloat() / target)
+                    .fillMaxWidth(fraction)
                     .fillMaxHeight()
                     .background(def.color()),
             )

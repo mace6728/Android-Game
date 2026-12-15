@@ -1,6 +1,6 @@
 # 美術規範:像素風 (Pixel Art)
 
-> 狀態:已接進遊戲。16 件物品圖(`docs/art/items/`)、24 個地點/技能/UI 圖示(`docs/art/icons/`)與 Kenney 九宮格都已用在
+> 狀態:已接進遊戲。32 件物品圖(`docs/art/items/`)、28 個地點/技能/UI 圖示(`docs/art/icons/`)與 Kenney 九宮格都已用在
 > 開始、遊玩、暫停、結束與設定畫面,放在 `app/src/main/res/drawable-nodpi/`(`px_*.png` 自己畫的,`ui_*.png` 來自 Kenney)。
 > 顯示元件見 `ui/PixelUi.kt`。重新產生圖片後要手動複製到 `res/drawable-nodpi/`(加 `px_` 前綴)。
 
@@ -29,18 +29,34 @@
 | | `item_notes` 筆記本 | 白加紅 |
 | | `item_pencil` 鉛筆 | 黃 |
 | | `item_textbook` 課本 | 紫 |
+| | `item_ruler` 直尺(斜放,一側有刻度) | 淺木色 |
+| | `item_eraser` 橡皮擦(立體,藍色紙套) | 白加藍 |
+| | `item_calculator` 計算機 | 灰加綠螢幕 |
+| | `item_library_card` 借書證(大頭照、條碼) | 白加藍抬頭 |
 | 餐廳 | `item_noodles` 拉麵(筷子夾麵) | 藍碗加黃麵 |
 | | `item_rice_bowl` 飯糰 | 白加深灰 |
 | | `item_burger` 漢堡 | 橘 |
 | | `item_apple` 蘋果 | 紅 |
+| | `item_bubble_tea` 珍珠奶茶 | 奶茶色加紅吸管 |
+| | `item_bento` 便當(俯視) | 紅盒,白飯、玉子燒、青菜 |
+| | `item_pizza` 披薩一片 | 黃起司加紅臘腸 |
+| | `item_donut` 甜甜圈 | 粉紅糖霜加彩色糖粒 |
 | 社團 | `item_soccer` 足球 | 白加深灰 |
 | | `item_music` 音符 ♫ | 紫 |
 | | `item_basketball` 籃球 | 橘 |
 | | `item_palette` 調色盤加畫筆 | 淺木色加多彩顏料 |
+| | `item_badminton` 羽毛球 | 白羽毛加紅束帶 |
+| | `item_volleyball` 排球(三片彎曲色塊) | 白加黃藍 |
+| | `item_baseball_glove` 棒球手套加球 | 木色 |
+| | `item_chess` 西洋棋騎士 | 深灰 |
 | 宿舍 | `item_bed` 床 | 藍被加木框 |
 | | `item_shirt` T 恤 | 紅(不用黃色,避免和最前面那件的黃色卡片撞色) |
 | | `item_laundry` 洗衣機 | 白加藍 |
 | | `item_toy` 泰迪熊 | 木色 |
+| | `item_pillow` 枕頭(四角尖尖) | 白加粉紅花紋 |
+| | `item_alarm_clock` 鬧鐘 | 紅加黃鈴鐺 |
+| | `item_toothbrush` 牙刷加牙膏 | 藍 |
+| | `item_slippers` 室內拖鞋一雙 | 粉紅加藍鞋面 |
 
 ## 色盤
 
@@ -50,7 +66,7 @@
 ## 配色限制(重要)
 
 - 物品顏色**不可跟所屬地點的顏色綁定**,避免玩家只靠顏色就能分類(同 README 的設計原則)。
-  同一地點的 4 件物品要用不同色系,目前的分配已照這個原則。
+  同一地點的 8 件物品盡量用不同色系,目前的分配已照這個原則。
 - 已知例外:顏色重複的物品(橘:漢堡與籃球;紫:課本與吉他;黃:鉛筆與 T 恤)分屬不同地點,不會互相洩漏答案。
 
 ## 工具

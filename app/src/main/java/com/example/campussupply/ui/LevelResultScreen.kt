@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campussupply.R
 import com.example.campussupply.game.GameState
+import com.example.campussupply.game.ItemUnlocks
 import com.example.campussupply.game.Levels
 import com.example.campussupply.game.Phase
 import kotlinx.coroutines.delay
@@ -141,6 +142,37 @@ fun LevelResultScreen(
                 ResultRow(stringResource(R.string.over_stat_accuracy), "${state.accuracy}%")
             }
         }
+        }
+
+        // 過關時預告下一關會出現的新物品;打到最後一關代表物品全解鎖,同時告訴玩家無盡模式開放了。
+        val newItems = if (won && !isLast) ItemUnlocks.newAt(def.number + 1) else emptyList()
+        if (newItems.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Reveal(step >= STEP_STATS, Modifier.fillMaxWidth()) {
+                PixelCard(Modifier.fillMaxWidth(), res = R.drawable.ui_panel_tan) {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(stringResource(R.string.result_new_items), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            newItems.forEach { item ->
+                                GameIcon(item.iconRes(), 48.dp, contentDescription = stringResource(item.labelRes()))
+                            }
+                        }
+                        if (def.number + 1 == Levels.count) {
+                            Text(
+                                stringResource(R.string.result_endless_unlocked),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Gold,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
         }
         Spacer(Modifier.height(24.dp))
 

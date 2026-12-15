@@ -263,6 +263,13 @@ class GameEngineTest {
     }
 
     @Test
+    fun `every destination has eight items`() {
+        Category.entries.forEach { c ->
+            assertEquals("$c", 8, ItemType.entries.count { it.category == c })
+        }
+    }
+
+    @Test
     fun `missed item is reported for the drop animation`() {
         val e = engine()
         var missed = false

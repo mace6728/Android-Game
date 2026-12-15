@@ -46,7 +46,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class Screen { Start, LevelSelect, Play, GameOver, LevelResult, Settings }
+enum class Screen { Start, LevelSelect, Play, GameOver, LevelResult, Settings, ItemGuide }
 
 /**
  * 畫面狀態與遊戲進度。這裡沒有自己的計時器:時間由 UI 層用 frame clock 呼叫 [tick] 推進,
@@ -262,6 +262,14 @@ class GameViewModel(
     }
 
     fun closeSettings() {
+        _screen.value = Screen.Start
+    }
+
+    fun openItemGuide() {
+        _screen.value = Screen.ItemGuide
+    }
+
+    fun closeItemGuide() {
         _screen.value = Screen.Start
     }
 

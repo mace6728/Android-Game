@@ -36,6 +36,7 @@ import com.example.campussupply.ui.CampusTheme
 import com.example.campussupply.ui.Cream
 import com.example.campussupply.ui.GameLoop
 import com.example.campussupply.ui.GameOverScreen
+import com.example.campussupply.ui.ItemGuideScreen
 import com.example.campussupply.ui.LevelResultScreen
 import com.example.campussupply.ui.LevelSelectScreen
 import com.example.campussupply.ui.Localized
@@ -98,6 +99,7 @@ fun CampusApp(
                         onCampaign = vm::openLevelSelect,
                         onEndless = vm::startGame,
                         onSettings = vm::openSettings,
+                        onItemGuide = vm::openItemGuide,
                         onRefreshGlobal = vm::refreshGlobalBoard,
                     )
 
@@ -108,6 +110,11 @@ fun CampusApp(
                             onPick = { vm.startLevel(it) },
                             onBack = vm::backToMenu,
                         )
+                    }
+
+                    Screen.ItemGuide -> {
+                        BackHandler(onBack = vm::closeItemGuide)
+                        ItemGuideScreen(progress = progress, onBack = vm::closeItemGuide)
                     }
 
                     Screen.Settings -> {
