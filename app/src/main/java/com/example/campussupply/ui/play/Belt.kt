@@ -215,7 +215,7 @@ internal fun Belt(
 
 private class MissedEntry(val seq: Int, val item: BeltItem)
 
-private const val MISS_MS = 650
+private const val MISS_MS = 400
 
 /** 一件漏接的物品從 [topLeft] 翻倒掉落;炸彈掉下去不扣命,只掉落不飄字。播完呼叫 [onDone]。 */
 @Composable

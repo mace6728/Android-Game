@@ -64,7 +64,13 @@ internal class FlyingSortEntry(
 )
 
 internal const val CORRECT_FLIGHT_MS = 300
-private const val WRONG_FLIGHT_MS = 720
+private const val WRONG_FLIGHT_MS = 760
+
+/** 答錯時物品撞到箱子的時間點(飛行進度);撞到之前一路加速衝向箱子。 */
+private const val WRONG_HIT = 0.3f
+
+/** 答錯時物品撞到箱子的時刻(毫秒),箱子抖動、畫面震動要等到這時才開始。 */
+internal const val WRONG_HIT_MS = (WRONG_FLIGHT_MS * WRONG_HIT).toLong()
 private const val POPUP_MS = 800
 
 /**
@@ -105,6 +111,7 @@ internal fun FlyingSort(entry: FlyingSortEntry, onDone: () -> Unit) {
     val fallPx = with(density) { 170.dp.toPx() }
     val driftPx = with(density) { 80.dp.toPx() }
     val hopPx = with(density) { 44.dp.toPx() }
+    val binHalfPx = with(density) { Dimens.BinRowHeight.toPx() } / 2f
     // 答錯彈開後的拋物線 y = -a·t + (a + fall)·t²:先往上彈到 hopPx 高,再加速掉下 fallPx。
     val hopA = 2f * hopPx + 2f * kotlin.math.sqrt(hopPx * hopPx + hopPx * fallPx)
     val dir = if (fx.item.id % 2 == 0) 1f else -1f // 被彈走的方向,每件固定
@@ -129,9 +136,10 @@ internal fun FlyingSort(entry: FlyingSortEntry, onDone: () -> Unit) {
             val base = lerpOffset(from, entry.target, e)
             return base.copy(y = base.y - sin(p * PI.toFloat()) * arcPx)
         }
-        val bump = lerpOffset(from, entry.target, 0.42f)
+        // 撞擊點:卡片下緣剛好壓到箱子上緣一點點。
+        val bump = Offset(entry.target.x, entry.target.y - binHalfPx - itemPx * 0.35f)
         return if (p < WRONG_HIT) {
-            lerpOffset(from, entry.target, 0.42f * FastOutSlowInEasing.transform(p / WRONG_HIT))
+            lerpOffset(from, bump, FastOutLinearInEasing.transform(p / WRONG_HIT))
         } else {
             val e = (p - WRONG_HIT) / (1f - WRONG_HIT)
             Offset(bump.x + dir * driftPx * e, bump.y - hopA * e + (hopA + fallPx) * e * e)
@@ -159,7 +167,7 @@ internal fun FlyingSort(entry: FlyingSortEntry, onDone: () -> Unit) {
                 } else {
                     val back = ((p - WRONG_HIT) / (1f - WRONG_HIT)).coerceIn(0f, 1f)
                     // 撞到箱子的瞬間壓扁一下,看得出「被擋回來」。
-                    val squash = 0.14f * sin(((p - WRONG_HIT + 0.08f) / 0.2f).coerceIn(0f, 1f) * PI.toFloat())
+                    val squash = 0.18f * sin(((p - WRONG_HIT) / 0.14f).coerceIn(0f, 1f) * PI.toFloat())
                     alpha = 1f - ((back - 0.55f) / 0.45f).coerceIn(0f, 1f)
                     scaleX = (1f - 0.15f * back) * (1f + squash)
                     scaleY = (1f - 0.15f * back) * (1f - squash)
@@ -183,15 +191,14 @@ private fun ScorePopup(fx: SortEffect, target: Offset, progress: Animatable<Floa
         modifier = Modifier
             .width(96.dp)
             .offset {
-                // 答對的飄字等物品入箱後才出現(進度 0.35 之後)。
-                val p = ((progress.value - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                val p = popupProgress(fx, progress.value)
                 IntOffset(
                     (target.x - widthPx / 2f).roundToInt(),
                     (target.y - liftPx - risePx * FastOutSlowInEasing.transform(p)).roundToInt(),
                 )
             }
             .graphicsLayer {
-                val p = ((progress.value - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                val p = popupProgress(fx, progress.value)
                 alpha = if (p <= 0f) 0f else 1f - ((p - 0.6f) / 0.4f).coerceIn(0f, 1f)
                 val pop = 1f + 0.25f * sin(p.coerceAtMost(0.3f) / 0.3f * (PI.toFloat() / 2f))
                 scaleX = pop
@@ -215,6 +222,12 @@ private fun ScorePopup(fx: SortEffect, target: Offset, progress: Animatable<Floa
     }
 }
 
+/** 飄字的進度:答對等物品快入箱、答錯等物品撞到箱子才出現。 */
+private fun popupProgress(fx: SortEffect, raw: Float): Float {
+    val start = if (fx.correct) 0.15f else WRONG_HIT_MS.toFloat() / POPUP_MS
+    return ((raw - start) / (1f - start)).coerceIn(0f, 1f)
+}
+
 /** 「愛心 −1」飄字的內容,答錯與漏接共用。 */
 @Composable
 internal fun LifeLostContent() {
@@ -222,7 +235,5 @@ internal fun LifeLostContent() {
     Text("−1", color = Danger, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
 }
 
-/** 答錯時撞到箱子的時間點(飛行進度)。 */
-private const val WRONG_HIT = 0.25f
 
 private fun lerpOffset(a: Offset, b: Offset, t: Float) = Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)

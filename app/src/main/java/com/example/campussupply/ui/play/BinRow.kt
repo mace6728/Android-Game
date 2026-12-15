@@ -85,7 +85,8 @@ internal fun BinRow(state: GameState, showHint: Boolean, onSort: (Int) -> Unit, 
                     else -> return@OnNewSort
                 }
                 fxKind = kind
-                if (kind == BinFx.Hit) delay(CORRECT_FLIGHT_MS * 3L / 4L) // 等物品飛到才彈
+                // 等物品飛到箱子才有反應:答對時彈一下,答錯時被撞到才抖動。
+                if (kind == BinFx.Hit) delay(CORRECT_FLIGHT_MS * 3L / 4L) else delay(WRONG_HIT_MS)
                 fxProgress.snapTo(0f)
                 fxProgress.animateTo(1f, tween(if (kind == BinFx.Wrong) 380 else 320, easing = LinearEasing))
             }
