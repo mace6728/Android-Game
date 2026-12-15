@@ -5,6 +5,7 @@
 輸出:  docs/art/items/item_*.png(16x16 原尺寸,檔名對應 ItemType)
        docs/art/preview_items.png(放大總覽,模擬遊戲裡的白色卡片)
 """
+import math
 import os
 import struct
 import zlib
@@ -108,6 +109,13 @@ def outline(g):
         g[y][x] = "k"
 
 
+def art(g, rows, ox=0, oy=0, key=None):
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                px(g, ox + x, oy + y, key.get(ch, ch) if key else ch)
+
+
 # ── 圖書館 ───────────────────────────────────────────────────────────
 def sprite_book():
     g = new_grid()
@@ -171,6 +179,79 @@ def sprite_textbook():
     rect(g, 11, 7, 11, 10, "Y")
     rect(g, 8, 10, 11, 10, "Y")
     rect(g, 7, 12, 12, 12, "q")     # 下方飾條
+    outline(g)
+    return g
+
+
+def sprite_ruler():  # 直尺:黃色,上緣有長短刻度
+    g = new_grid()
+    rect(g, 1, 5, 14, 10, "y")
+    rect(g, 1, 10, 14, 10, "Y")
+    rect(g, 14, 5, 14, 10, "Y")
+    rect(g, 1, 9, 13, 9, "z")
+    for x in range(2, 14):
+        px(g, x, 5, "d")
+        if x % 3 == 2:
+            px(g, x, 6, "d")
+            px(g, x, 7, "d")
+    outline(g)
+    return g
+
+
+def sprite_eraser():  # 橡皮擦:粉紅色本體 + 藍色紙套
+    g = new_grid()
+    rect(g, 2, 5, 13, 11, "m")
+    rect(g, 3, 4, 14, 4, "h")       # 頂面
+    rect(g, 14, 4, 14, 10, "M")     # 側面
+    rect(g, 7, 4, 12, 11, "b")      # 紙套
+    rect(g, 7, 4, 12, 4, "f")
+    rect(g, 12, 5, 12, 11, "B")
+    rect(g, 2, 11, 13, 11, "M")
+    rect(g, 7, 11, 12, 11, "B")
+    px(g, 2, 5, None)
+    rect(g, 8, 7, 11, 7, "w")       # 紙套上的字
+    rect(g, 8, 9, 10, 9, "f")
+    px(g, 3, 13, "h")               # 擦屑
+    px(g, 5, 14, "h")
+    px(g, 1, 14, "h")
+    outline(g)
+    return g
+
+
+def sprite_calculator():  # 計算機
+    g = new_grid()
+    rect(g, 3, 1, 12, 14, "s")
+    rect(g, 12, 2, 12, 14, "d")
+    rect(g, 4, 14, 12, 14, "d")
+    rect(g, 4, 2, 11, 5, "G")       # 螢幕
+    rect(g, 5, 3, 10, 4, "g")
+    rect(g, 7, 3, 10, 3, "G")
+    for y in (7, 9, 11):
+        for x in (5, 7, 9):
+            px(g, x, y, "w")
+        px(g, 11, y, "o")
+    px(g, 11, 12, "o")
+    rect(g, 5, 12, 7, 12, "w")
+    outline(g)
+    return g
+
+
+def sprite_globe():  # 地球儀
+    g = new_grid()
+    ellipse(g, 7.5, 6.5, 5.2, 5.2, "b")
+    for y in range(SIZE):           # 陸地
+        for x in range(SIZE):
+            if g[y][x] == "b" and (((x - 5) ** 2 + (y - 4.5) ** 2) < 5 or ((x - 9.5) ** 2 / 2 + (y - 8) ** 2) < 3.5):
+                g[y][x] = "g"
+    shade(g, "b", "B", 3.0, 7.5, 6.5)
+    shade(g, "g", "G", 3.0, 7.5, 6.5)
+    px(g, 4, 3, "f")
+    px(g, 3, 4, "f")
+    for a in range(-40, 140, 6):    # 弧形支架
+        r = math.radians(a)
+        px(g, round(7.5 + 6.6 * math.cos(r) - 0.5), round(6.5 + 6.6 * math.sin(r) - 0.5), "n")
+    rect(g, 7, 13, 8, 13, "N")
+    rect(g, 4, 14, 11, 14, "N")
     outline(g)
     return g
 
@@ -273,6 +354,79 @@ def sprite_apple():
     return g
 
 
+def sprite_bubble_tea():  # 珍珠奶茶
+    g = new_grid()
+    for y in range(5, 15):
+        inset = (y - 5) // 4
+        rect(g, 4 + inset, y, 11 - inset, y, "a")
+    rect(g, 3, 4, 12, 5, "w")       # 封膜
+    rect(g, 3, 5, 12, 5, "l")
+    for x, y in ((6, 12), (8, 13), (9, 11), (7, 10), (10, 13), (6, 13)):
+        px(g, x, y, "N")            # 珍珠
+    shade(g, "a", "A", 5.5, 8, 9)
+    line(g, 9, 0, 9, 4, "r")        # 吸管
+    line(g, 10, 0, 10, 4, "R")
+    outline(g)
+    return g
+
+
+def sprite_bento():  # 便當(從上面看)
+    g = new_grid()
+    rect(g, 1, 3, 14, 13, "R")
+    rect(g, 2, 4, 13, 12, "r")
+    rect(g, 2, 4, 7, 12, "w")       # 白飯
+    px(g, 4, 7, "l")
+    px(g, 6, 10, "l")
+    px(g, 3, 11, "l")
+    ellipse(g, 4.9, 8.4, 1.1, 1.1, "r")  # 梅子
+    rect(g, 8, 4, 8, 12, "R")       # 隔板
+    rect(g, 9, 7, 13, 7, "R")
+    rect(g, 9, 4, 13, 6, "y")       # 玉子燒
+    rect(g, 9, 6, 13, 6, "Y")
+    rect(g, 9, 8, 13, 12, "g")      # 青菜 + 炸雞
+    ellipse(g, 11.8, 10.6, 1.6, 1.4, "n")
+    px(g, 11, 10, "a")
+    outline(g)
+    return g
+
+
+def sprite_pizza():  # 披薩(一片)
+    g = new_grid()
+    for y in range(2, 15):
+        half = 6.4 * (14.6 - y) / 12.6
+        for x in range(SIZE):
+            if abs(x + 0.5 - 8) <= half:
+                g[y][x] = "z"
+    for x in range(SIZE):           # 餅皮
+        for y in (2, 3):
+            if g[y][x]:
+                g[y][x] = "o" if y == 2 else "O"
+    shade(g, "z", "y", 4.0, 8, 6)
+    for cx, cy in ((6, 6), (10, 6), (8, 9.5)):
+        ellipse(g, cx, cy, 1.2, 1.2, "r")   # 臘腸
+    px(g, 7, 12, "g")
+    px(g, 9, 7, "g")
+    outline(g)
+    return g
+
+
+def sprite_donut():  # 甜甜圈
+    g = new_grid()
+    ellipse(g, 8, 8.5, 6.5, 5.8, "a")
+    shade(g, "a", "A", 5.0, 8, 8.5)
+    for y in range(SIZE):           # 糖霜(下緣波浪)
+        for x in range(SIZE):
+            if g[y][x] and ((x + 0.5 - 8) / 5.6) ** 2 + ((y + 0.5 - 7.8) / 4.8) ** 2 <= 1 and y < 11 + (x % 3 == 0):
+                g[y][x] = "m"
+    shade(g, "m", "M", 6.0, 8, 7.5)
+    ellipse(g, 8, 8.2, 1.7, 1.4, None)      # 中間的洞
+    for x, y, c in ((5, 5, "y"), (10, 4, "w"), (12, 7, "b"), (4, 8, "w"), (7, 4, "b"), (11, 10, "y"), (5, 10, "b")):
+        px(g, x, y, c)              # 彩色糖粒
+    px(g, 4, 6, "h")
+    outline(g)
+    return g
+
+
 # ── 社團 ─────────────────────────────────────────────────────────────
 def sprite_soccer():  # 足球:中間一塊五角形,周圍的五角形被球的邊緣切掉一半,中間用縫線連起來
     g = new_grid()
@@ -363,6 +517,84 @@ def sprite_palette():  # 調色盤 + 畫筆
     outline(g)
     return g
 
+def sprite_badminton():  # 羽球拍
+    g = new_grid()
+    ellipse(g, 9.5, 5.8, 4.8, 5.2, "r")
+    ellipse(g, 9.5, 5.8, 3.6, 4.0, "w")
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if g[y][x] == "w" and (x + y) % 2 == 0:
+                g[y][x] = "l"
+    line(g, 7, 10, 4, 13, "s")      # 拍柄
+    line(g, 6, 10, 3, 13, "s")
+    rect(g, 1, 13, 3, 14, "d")      # 握把
+    px(g, 2, 12, "d")
+    outline(g)
+    return g
+
+
+def sprite_volleyball():  # 排球(黃藍白)
+    g = new_grid()
+    ellipse(g, 8, 8, 6.5, 6.5, "w")
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if g[y][x] != "w":
+                continue
+            d1 = math.hypot(x + 0.5 - (-3), y + 0.5 - 6)
+            d2 = math.hypot(x + 0.5 - 17, y + 0.5 - 15)
+            if 9.6 < d1 < 12.2:
+                g[y][x] = "y"
+            elif 9.6 < d2 < 12.2:
+                g[y][x] = "b"
+    shade(g, "w", "l", 6.0, 8, 8)
+    shade(g, "y", "Y", 6.5, 8, 8)
+    shade(g, "b", "B", 6.5, 8, 8)
+    outline(g)
+    return g
+
+
+def sprite_baseball_glove():  # 棒球手套 + 球
+    g = new_grid()
+    ellipse(g, 8.5, 9.5, 5.4, 5.0, "a")
+    for x0 in (5, 7, 9, 11):        # 手指
+        rect(g, x0, 3, x0 + 1, 8, "a")
+        px(g, x0, 2, "a")
+        px(g, x0 + 1, 2, "a")
+    ellipse(g, 3.0, 9.0, 1.6, 3.2, "a")     # 大拇指
+    shade(g, "a", "A", 6.0, 8, 9)
+    for x in (6, 8, 10):            # 手指間的縫線
+        line(g, x + 0.5, 3, x + 0.5, 7, "N")
+    ellipse(g, 9.0, 10.5, 2.7, 2.7, "w")    # 球
+    px(g, 7, 9, "r")
+    px(g, 7, 11, "r")
+    px(g, 11, 9, "r")
+    px(g, 11, 11, "r")
+    px(g, 10, 12, "l")
+    outline(g)
+    return g
+
+
+def sprite_chess():  # 西洋棋(騎士)
+    g = new_grid()
+    art(g, [
+        "....ss.d.....",
+        "....sdddd....",
+        "...sddddddd..",
+        "..sddwddddd..",
+        ".sddddddddd..",
+        ".ddddddddddd.",
+        "..dd..ddddddd",
+        "......ddddddd",
+        ".....dddddddd",
+        "....ddddddddd",
+        "....ssssssss.",
+        "...dddddddddd",
+        "..ddddddddddd",
+    ], ox=1, oy=2)
+    outline(g)
+    return g
+
+
 # ── 宿舍 ─────────────────────────────────────────────────────────────
 def sprite_bed():
     g = new_grid()
@@ -451,12 +683,85 @@ def sprite_toy():  # 泰迪熊
     return g
 
 
-# 順序與 ItemType 一致(每個地點 4 件)
+def sprite_pillow():  # 枕頭
+    g = new_grid()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            nx, ny = (x + 0.5 - 8) / 7.2, (y + 0.5 - 8) / 4.6
+            if abs(nx) ** 2.6 + abs(ny) ** 2.6 <= 1:
+                g[y][x] = "f"
+    shade(g, "f", "e", 5.0, 8, 8)
+    rect(g, 4, 5, 6, 5, "w")
+    px(g, 3, 6, "w")
+    line(g, 5, 9, 10, 9, "e")       # 中間凹陷
+    outline(g)
+    return g
+
+
+def sprite_alarm_clock():  # 鬧鐘
+    g = new_grid()
+    ellipse(g, 3.8, 3.6, 2.4, 2.0, "y")     # 鈴鐺
+    ellipse(g, 12.2, 3.6, 2.4, 2.0, "y")
+    shade(g, "y", "Y", 1.0, 8, 3)
+    ellipse(g, 8, 9, 5.6, 5.4, "r")
+    shade(g, "r", "R", 4.5, 8, 9)
+    ellipse(g, 8, 9, 4.0, 3.8, "w")
+    rect(g, 7, 2, 8, 3, "d")        # 鈴錘
+    line(g, 8, 9, 8, 6, "d")        # 指針
+    line(g, 8, 9, 10, 10, "d")
+    px(g, 8, 9, "r")
+    px(g, 3, 14, "d")
+    px(g, 12, 14, "d")
+    outline(g)
+    return g
+
+
+def sprite_toothbrush():  # 牙刷 + 一條牙膏
+    g = new_grid()
+    rect(g, 1, 10, 9, 11, "b")      # 握把
+    rect(g, 1, 11, 9, 11, "B")
+    rect(g, 9, 10, 14, 11, "b")     # 刷頭
+    rect(g, 9, 11, 14, 11, "B")
+    rect(g, 10, 7, 14, 9, "w")      # 刷毛
+    for x in (11, 13):
+        px(g, x, 9, "l")
+    rect(g, 10, 5, 14, 6, "f")      # 牙膏
+    px(g, 11, 4, "f")
+    px(g, 13, 4, "f")
+    px(g, 12, 6, "e")
+    px(g, 14, 6, "e")
+    rect(g, 2, 10, 5, 10, "f")      # 握把上的亮條
+    outline(g)
+    return g
+
+
+def sprite_slippers():  # 室內拖鞋(一雙,從上面看)
+    g = new_grid()
+    ellipse(g, 4.4, 8.6, 3.4, 6.6, "M")
+    ellipse(g, 11.6, 7.4, 3.4, 6.6, "M")
+    ellipse(g, 4.4, 8.9, 2.5, 5.6, "m")
+    ellipse(g, 11.6, 7.7, 2.5, 5.6, "m")
+    for (x0, y0) in ((1, 4), (8, 3)):   # 鞋面(藍色帶子)
+        for y in range(y0, y0 + 4):
+            for x in range(x0, x0 + 7):
+                if g[y][x] is not None:
+                    g[y][x] = "b" if y < y0 + 3 else "B"
+    px(g, 3, 5, "f")
+    px(g, 10, 4, "f")
+    outline(g)
+    return g
+
+
+# 順序與 ItemType 一致(每個地點 8 件)
 SPRITES = [
     ("book", sprite_book), ("notes", sprite_notes), ("pencil", sprite_pencil), ("textbook", sprite_textbook),
+    ("ruler", sprite_ruler), ("eraser", sprite_eraser), ("calculator", sprite_calculator), ("globe", sprite_globe),
     ("noodles", sprite_noodles), ("rice_bowl", sprite_rice_bowl), ("burger", sprite_burger), ("apple", sprite_apple),
+    ("bubble_tea", sprite_bubble_tea), ("bento", sprite_bento), ("pizza", sprite_pizza), ("donut", sprite_donut),
     ("soccer", sprite_soccer), ("music", sprite_music), ("basketball", sprite_basketball), ("palette", sprite_palette),
+    ("badminton", sprite_badminton), ("volleyball", sprite_volleyball), ("baseball_glove", sprite_baseball_glove), ("chess", sprite_chess),
     ("bed", sprite_bed), ("shirt", sprite_shirt), ("laundry", sprite_laundry), ("toy", sprite_toy),
+    ("pillow", sprite_pillow), ("alarm_clock", sprite_alarm_clock), ("toothbrush", sprite_toothbrush), ("slippers", sprite_slippers),
 ]
 
 
@@ -535,7 +840,7 @@ def main():
             assert len(row) == SIZE
         grids.append(g)
         write_png(os.path.join(out_dir, f"item_{name}.png"), to_rgba(g))
-    write_png(os.path.join(HERE, "preview_items.png"), preview(grids))
+    write_png(os.path.join(HERE, "preview_items.png"), preview(grids, cols=8))
     print("ok:", len(SPRITES), "sprites")
 
 

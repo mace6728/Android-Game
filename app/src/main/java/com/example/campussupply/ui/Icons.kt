@@ -22,18 +22,34 @@ fun ItemType.iconRes(): Int = when (this) {
     ItemType.NOTES -> R.drawable.px_item_notes
     ItemType.PENCIL -> R.drawable.px_item_pencil
     ItemType.TEXTBOOK -> R.drawable.px_item_textbook
+    ItemType.RULER -> R.drawable.px_item_ruler
+    ItemType.ERASER -> R.drawable.px_item_eraser
+    ItemType.CALCULATOR -> R.drawable.px_item_calculator
+    ItemType.GLOBE -> R.drawable.px_item_globe
     ItemType.NOODLES -> R.drawable.px_item_noodles
     ItemType.RICE_BOWL -> R.drawable.px_item_rice_bowl
     ItemType.BURGER -> R.drawable.px_item_burger
     ItemType.APPLE -> R.drawable.px_item_apple
+    ItemType.BUBBLE_TEA -> R.drawable.px_item_bubble_tea
+    ItemType.BENTO -> R.drawable.px_item_bento
+    ItemType.PIZZA -> R.drawable.px_item_pizza
+    ItemType.DONUT -> R.drawable.px_item_donut
     ItemType.SOCCER -> R.drawable.px_item_soccer
     ItemType.MUSIC -> R.drawable.px_item_music
     ItemType.BASKETBALL -> R.drawable.px_item_basketball
     ItemType.PALETTE -> R.drawable.px_item_palette
+    ItemType.BADMINTON -> R.drawable.px_item_badminton
+    ItemType.VOLLEYBALL -> R.drawable.px_item_volleyball
+    ItemType.BASEBALL_GLOVE -> R.drawable.px_item_baseball_glove
+    ItemType.CHESS -> R.drawable.px_item_chess
     ItemType.BED -> R.drawable.px_item_bed
     ItemType.SHIRT -> R.drawable.px_item_shirt
     ItemType.LAUNDRY -> R.drawable.px_item_laundry
     ItemType.TOY -> R.drawable.px_item_toy
+    ItemType.PILLOW -> R.drawable.px_item_pillow
+    ItemType.ALARM_CLOCK -> R.drawable.px_item_alarm_clock
+    ItemType.TOOTHBRUSH -> R.drawable.px_item_toothbrush
+    ItemType.SLIPPERS -> R.drawable.px_item_slippers
     ItemType.BOMB -> R.drawable.px_item_bomb
 }
 
@@ -70,18 +86,34 @@ fun ItemType.labelRes(): Int = when (this) {
     ItemType.NOTES -> R.string.item_notes
     ItemType.PENCIL -> R.string.item_pencil
     ItemType.TEXTBOOK -> R.string.item_textbook
+    ItemType.RULER -> R.string.item_ruler
+    ItemType.ERASER -> R.string.item_eraser
+    ItemType.CALCULATOR -> R.string.item_calculator
+    ItemType.GLOBE -> R.string.item_globe
     ItemType.NOODLES -> R.string.item_noodles
     ItemType.RICE_BOWL -> R.string.item_rice_bowl
     ItemType.BURGER -> R.string.item_burger
     ItemType.APPLE -> R.string.item_apple
+    ItemType.BUBBLE_TEA -> R.string.item_bubble_tea
+    ItemType.BENTO -> R.string.item_bento
+    ItemType.PIZZA -> R.string.item_pizza
+    ItemType.DONUT -> R.string.item_donut
     ItemType.SOCCER -> R.string.item_soccer
     ItemType.MUSIC -> R.string.item_music
     ItemType.BASKETBALL -> R.string.item_basketball
     ItemType.PALETTE -> R.string.item_palette
+    ItemType.BADMINTON -> R.string.item_badminton
+    ItemType.VOLLEYBALL -> R.string.item_volleyball
+    ItemType.BASEBALL_GLOVE -> R.string.item_baseball_glove
+    ItemType.CHESS -> R.string.item_chess
     ItemType.BED -> R.string.item_bed
     ItemType.SHIRT -> R.string.item_shirt
     ItemType.LAUNDRY -> R.string.item_laundry
     ItemType.TOY -> R.string.item_toy
+    ItemType.PILLOW -> R.string.item_pillow
+    ItemType.ALARM_CLOCK -> R.string.item_alarm_clock
+    ItemType.TOOTHBRUSH -> R.string.item_toothbrush
+    ItemType.SLIPPERS -> R.string.item_slippers
     ItemType.BOMB -> R.string.item_bomb
 }
 

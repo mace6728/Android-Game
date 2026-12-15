@@ -11,10 +11,10 @@ Items fall down the conveyor belt. Tap a destination at the bottom of the screen
 
 | Items | Destination |
 |---|---|
-| Book, notes, pencil, textbook | Library |
-| Noodles, rice ball, burger, apple | Cafeteria |
-| Soccer ball, music, basketball, paint palette | Clubs |
-| Bed, shirt, laundry, toy | Dorm |
+| Book, notes, pencil, textbook, ruler, eraser, calculator, globe | Library (studying and writing) |
+| Noodles, rice ball, burger, apple, bubble tea, bento box, pizza, donut | Cafeteria (things you eat) |
+| Soccer ball, music, basketball, paint palette, badminton racket, volleyball, baseball glove, chess piece | Clubs (club gear you can't keep in a dorm) |
+| Bed, shirt, laundry, toy, pillow, alarm clock, toothbrush, slippers | Dorm (daily living) |
 
 - Sorting an item wrong, or letting it fall past the line, costs 1 life (most levels give 3). The run ends when the lives run out.
 
@@ -100,14 +100,14 @@ app/src/main/java/com/example/campussupply/
         ├── Hud.kt, GoalBar.kt, Belt.kt, SkillBar.kt, BinRow.kt, PauseOverlay.kt, LevelIntro.kt
         ├── EndOverlay.kt  The end-of-run banner and falling stars
         └── SortFx.kt      Sort feedback animations (fly into the bin, bounce back, shake, floating points)
-app/src/main/res/drawable-nodpi/px_*.png   43 pixel sprites at 16x16 (items, destinations, skills, small UI icons)
+app/src/main/res/drawable-nodpi/px_*.png   60 pixel sprites at 16x16 (items, destinations, skills, small UI icons)
 app/src/main/res/drawable-nodpi/ui_*.png   14 Kenney nine-patches (buttons and panels)
 docs/art/                  Python scripts that generate the sprites, plus the originals and previews; art guidelines in docs/ART_STYLE.md
 docs/store/                Google Play listing text, screenshots, icon and feature graphic
 app/src/main/res/values/strings.xml, values-en/strings.xml   All UI text (Chinese / English)
 app/proguard-rules.pro               R8 rules for the release build (no extra rules needed so far)
 gradle/libs.versions.toml            Dependency and plugin versions in one place (version catalog)
-app/src/test/                        105 unit tests: GameEngineTest (rules), LevelEngineTest (campaign: goals, stars, redirect, bin swap, unlocks, every level clearable with 3 stars), GameViewModelTest (tick, leaderboards, settings, end-of-run flow),
+app/src/test/                        108 unit tests: GameEngineTest (rules), LevelEngineTest (campaign: goals, stars, redirect, bin swap, unlocks, every level clearable with 3 stars), GameViewModelTest (tick, leaderboards, settings, end-of-run flow),
                                      GlobalLeaderboardViewModelTest / FirestoreLeaderboardTest, ScoreRepositoryTest / SettingsRepositoryTest, StringResourcesTest (Chinese and English strings match);
                                      Fakes.kt holds fake storage and sound
 .github/workflows/ci.yml             Runs unit tests, lint, and debug and release builds on every push / PR
