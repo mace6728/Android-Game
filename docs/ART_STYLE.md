@@ -29,8 +29,8 @@
 | | `item_notes` 筆記本 | 白加紅 |
 | | `item_pencil` 鉛筆 | 黃 |
 | | `item_textbook` 課本 | 紫 |
-| | `item_ruler` 直尺(上緣刻度) | 黃 |
-| | `item_eraser` 橡皮擦(藍色紙套) | 粉紅加藍 |
+| | `item_ruler` 直尺(斜放,一側有刻度) | 淺木色 |
+| | `item_eraser` 橡皮擦(立體,藍色紙套) | 白加藍 |
 | | `item_calculator` 計算機 | 灰加綠螢幕 |
 | | `item_globe` 地球儀 | 藍加綠,木頭支架 |
 | 餐廳 | `item_noodles` 拉麵(筷子夾麵) | 藍碗加黃麵 |
@@ -45,15 +45,15 @@
 | | `item_music` 音符 ♫ | 紫 |
 | | `item_basketball` 籃球 | 橘 |
 | | `item_palette` 調色盤加畫筆 | 淺木色加多彩顏料 |
-| | `item_badminton` 羽球拍 | 紅框白網 |
-| | `item_volleyball` 排球 | 白加黃藍 |
+| | `item_badminton` 羽毛球 | 白羽毛加紅束帶 |
+| | `item_volleyball` 排球(三片彎曲色塊) | 白加黃藍 |
 | | `item_baseball_glove` 棒球手套加球 | 木色 |
 | | `item_chess` 西洋棋騎士 | 深灰 |
 | 宿舍 | `item_bed` 床 | 藍被加木框 |
 | | `item_shirt` T 恤 | 紅(不用黃色,避免和最前面那件的黃色卡片撞色) |
 | | `item_laundry` 洗衣機 | 白加藍 |
 | | `item_toy` 泰迪熊 | 木色 |
-| | `item_pillow` 枕頭 | 淺藍 |
+| | `item_pillow` 枕頭(四角尖尖) | 白加粉紅花紋 |
 | | `item_alarm_clock` 鬧鐘 | 紅加黃鈴鐺 |
 | | `item_toothbrush` 牙刷加牙膏 | 藍 |
 | | `item_slippers` 室內拖鞋一雙 | 粉紅加藍鞋面 |

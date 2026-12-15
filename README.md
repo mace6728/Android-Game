@@ -13,7 +13,7 @@ Items fall down the conveyor belt. Tap a destination at the bottom of the screen
 |---|---|
 | Book, notes, pencil, textbook, ruler, eraser, calculator, globe | Library (studying and writing) |
 | Noodles, rice ball, burger, apple, bubble tea, bento box, pizza, donut | Cafeteria (things you eat) |
-| Soccer ball, music, basketball, paint palette, badminton racket, volleyball, baseball glove, chess piece | Clubs (club gear you can't keep in a dorm) |
+| Soccer ball, music, basketball, paint palette, shuttlecock, volleyball, baseball glove, chess piece | Clubs (club gear you can't keep in a dorm) |
 | Bed, shirt, laundry, toy, pillow, alarm clock, toothbrush, slippers | Dorm (daily living) |
 
 - Sorting an item wrong, or letting it fall past the line, costs 1 life (most levels give 3). The run ends when the lives run out.

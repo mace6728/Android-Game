@@ -183,37 +183,45 @@ def sprite_textbook():
     return g
 
 
-def sprite_ruler():  # 直尺:黃色,上緣有長短刻度
+def sprite_ruler():  # 直尺:斜放的木尺,一側有長短刻度
     g = new_grid()
-    rect(g, 1, 5, 14, 10, "y")
-    rect(g, 1, 10, 14, 10, "Y")
-    rect(g, 14, 5, 14, 10, "Y")
-    rect(g, 1, 9, 13, 9, "z")
-    for x in range(2, 14):
-        px(g, x, 5, "d")
-        if x % 3 == 2:
-            px(g, x, 6, "d")
-            px(g, x, 7, "d")
+    s2 = math.sqrt(2)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            cx, cy = x + 0.5, y + 0.5
+            u = (cx - cy) / s2          # 沿著尺(左下→右上)
+            v = (cx + cy - 16) / s2     # 垂直於尺
+            if -9.2 <= u <= 9.2 and -2.3 <= v <= 2.3:
+                g[y][x] = "u"
+                if v > 1.0:
+                    g[y][x] = "a"       # 下緣陰影
+                if v < -1.1 and round(u * s2) % 2 == 0:
+                    g[y][x] = "N"       # 刻度
+                if v < -0.1 and v >= -1.1 and round(u * s2) % 6 == 0:
+                    g[y][x] = "N"       # 長刻度
     outline(g)
     return g
 
 
-def sprite_eraser():  # 橡皮擦:粉紅色本體 + 藍色紙套
+def sprite_eraser():  # 橡皮擦:白色擦頭 + 藍色紙套,立體塊
     g = new_grid()
-    rect(g, 2, 5, 13, 11, "m")
-    rect(g, 3, 4, 14, 4, "h")       # 頂面
-    rect(g, 14, 4, 14, 10, "M")     # 側面
-    rect(g, 7, 4, 12, 11, "b")      # 紙套
-    rect(g, 7, 4, 12, 4, "f")
-    rect(g, 12, 5, 12, 11, "B")
-    rect(g, 2, 11, 13, 11, "M")
-    rect(g, 7, 11, 12, 11, "B")
-    px(g, 2, 5, None)
-    rect(g, 8, 7, 11, 7, "w")       # 紙套上的字
-    rect(g, 8, 9, 10, 9, "f")
-    px(g, 3, 13, "h")               # 擦屑
-    px(g, 5, 14, "h")
-    px(g, 1, 14, "h")
+    # 頂面(往右上斜)
+    for i, y in enumerate((4, 5)):
+        x0 = 3 - i
+        for x in range(x0, x0 + 12):
+            px(g, x, y, "w" if x < x0 + 4 else "f")
+    # 正面
+    rect(g, 1, 6, 4, 11, "l")
+    rect(g, 5, 6, 12, 11, "b")
+    # 側面
+    for y in range(5, 11):
+        px(g, 13, y, "B")
+    for y in range(4, 10):
+        px(g, 14, y, "B")
+    px(g, 1, 6, None)                   # 用過的圓角
+    px(g, 1, 11, "l")
+    rect(g, 6, 8, 11, 8, "w")           # 紙套上的白條紋
+    rect(g, 6, 10, 9, 10, "f")
     outline(g)
     return g
 
@@ -517,38 +525,46 @@ def sprite_palette():  # 調色盤 + 畫筆
     outline(g)
     return g
 
-def sprite_badminton():  # 羽球拍
+def sprite_badminton():  # 羽毛球:白色羽毛裙 + 軟木頭
     g = new_grid()
-    ellipse(g, 9.5, 5.8, 4.8, 5.2, "r")
-    ellipse(g, 9.5, 5.8, 3.6, 4.0, "w")
-    for y in range(SIZE):
+    for y in range(2, 10):              # 羽毛裙(上寬下窄)
+        half = 5.6 - (y - 2) * 0.48
         for x in range(SIZE):
-            if g[y][x] == "w" and (x + y) % 2 == 0:
-                g[y][x] = "l"
-    line(g, 7, 10, 4, 13, "s")      # 拍柄
-    line(g, 6, 10, 3, 13, "s")
-    rect(g, 1, 13, 3, 14, "d")      # 握把
-    px(g, 2, 12, "d")
+            if abs(x + 0.5 - 8) <= half:
+                g[y][x] = "w"
+    for x in (4, 6, 8, 10, 12):         # 羽毛骨
+        line(g, x, 2, 8 + (x - 8) * 0.35, 9, "l")
+    rect(g, 3, 2, 12, 2, "l")
+    rect(g, 6, 9, 9, 9, "r")            # 紅色束帶
+    ellipse(g, 8, 12, 2.8, 2.6, "t")    # 軟木頭
+    shade(g, "t", "T", 1.2, 8, 12)
+    for y in range(9, 11):
+        for x in range(SIZE):
+            if g[y][x] == "t":
+                g[y][x] = "r"
     outline(g)
     return g
 
 
-def sprite_volleyball():  # 排球(黃藍白)
+def sprite_volleyball():  # 排球:三組彎曲的色帶(黃、白、藍)
     g = new_grid()
     ellipse(g, 8, 8, 6.5, 6.5, "w")
     for y in range(SIZE):
         for x in range(SIZE):
-            if g[y][x] != "w":
+            if g[y][x] is None:
                 continue
-            d1 = math.hypot(x + 0.5 - (-3), y + 0.5 - 6)
-            d2 = math.hypot(x + 0.5 - 17, y + 0.5 - 15)
-            if 9.6 < d1 < 12.2:
-                g[y][x] = "y"
-            elif 9.6 < d2 < 12.2:
-                g[y][x] = "b"
+            dx, dy = x + 0.5 - 8, y + 0.5 - 8
+            r = math.hypot(dx, dy)
+            a = (math.atan2(dy, dx) + 0.30 * r) % (2 * math.pi)
+            k = int(a / (2 * math.pi) * 3)
+            g[y][x] = ("y", "w", "b")[k]
+            # 色塊之間的縫線
+            frac = (a / (2 * math.pi) * 3) % 1
+            if (frac < 0.07 or frac > 0.93) and r > 1.2:
+                g[y][x] = "d"
     shade(g, "w", "l", 6.0, 8, 8)
-    shade(g, "y", "Y", 6.5, 8, 8)
-    shade(g, "b", "B", 6.5, 8, 8)
+    shade(g, "y", "Y", 6.0, 8, 8)
+    shade(g, "b", "B", 6.0, 8, 8)
     outline(g)
     return g
 
@@ -683,17 +699,27 @@ def sprite_toy():  # 泰迪熊
     return g
 
 
-def sprite_pillow():  # 枕頭
+def sprite_pillow():  # 枕頭:四邊鼓起、四個角尖尖的
     g = new_grid()
     for y in range(SIZE):
         for x in range(SIZE):
-            nx, ny = (x + 0.5 - 8) / 7.2, (y + 0.5 - 8) / 4.6
-            if abs(nx) ** 2.6 + abs(ny) ** 2.6 <= 1:
-                g[y][x] = "f"
-    shade(g, "f", "e", 5.0, 8, 8)
-    rect(g, 4, 5, 6, 5, "w")
-    px(g, 3, 6, "w")
-    line(g, 5, 9, 10, 9, "e")       # 中間凹陷
+            nx, ny = (x + 0.5 - 8) / 7.0, (y + 0.5 - 8) / 5.0
+            if abs(nx) > 1 or abs(ny) > 1:
+                continue
+            top = 0.72 + 0.28 * math.cos(math.pi * nx / 2)
+            side = 0.80 + 0.20 * math.cos(math.pi * ny / 2)
+            if abs(ny) <= top and abs(nx) <= side:
+                g[y][x] = "w"
+    for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):   # 尖尖的四個角,2px 寬,連回枕頭本體
+        for i in range(4):
+            cx = 8 - 0.5 + sx * (-6.5 + i)
+            cy = 8 - 0.5 + sy * (-4.5 + i * 0.75)
+            px(g, round(cx), round(cy), "w")
+            px(g, round(cx) + sx, round(cy), "w")
+    shade(g, "w", "l", 5.5, 8, 8)
+    line(g, 4, 8, 11, 8, "l")           # 中間的凹痕
+    for x, y in ((4, 6), (8, 5), (12, 6), (6, 10), (10, 10)):   # 枕套上的小花紋
+        px(g, x, y, "m")
     outline(g)
     return g
 
