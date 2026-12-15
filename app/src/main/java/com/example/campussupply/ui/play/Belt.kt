@@ -1,6 +1,8 @@
 package com.example.campussupply.ui.play
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -10,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +23,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -61,7 +69,9 @@ import com.example.campussupply.ui.iconRes
 import com.example.campussupply.ui.labelRes
 import com.example.campussupply.ui.ninePatch
 import com.example.campussupply.ui.tone
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** 物品卡片左上角在輸送帶(寬 [widthPx]、高 [heightPx])裡的位置。輸送帶本身與飛行動畫共用,才不會對不上。 */
 internal fun itemTopLeft(item: BeltItem, widthPx: Float, heightPx: Float, itemPx: Float): Offset {
@@ -170,6 +180,15 @@ internal fun Belt(
             )
         }
 
+        // 漏接:掉過分類線的物品不會瞬間消失,而是往外側翻倒、從帶子末端掉下去(被裁掉),上方飄出「愛心 −1」。
+        val missed = remember { mutableStateListOf<MissedEntry>() }
+        OnNewMiss(state.lastMiss) { e -> e.items.forEach { missed += MissedEntry(e.seq, it) } }
+        missed.forEach { entry ->
+            key(entry.seq, entry.item.id) {
+                MissedItem(entry.item, itemTopLeft(entry.item, widthPx, heightPx, itemPx), itemPx) { missed.remove(entry) }
+            }
+        }
+
         // 提示橫幅:剛進入主題關、以及凍結中,可以同時顯示。
         val banners = buildList {
             if (state.themeBanner > 0f) {
@@ -191,6 +210,67 @@ internal fun Belt(
                 banners.forEach { Banner(it.icon, it.text, it.tone) }
             }
         }
+    }
+}
+
+private class MissedEntry(val seq: Int, val item: BeltItem)
+
+private const val MISS_MS = 400
+
+/** 一件漏接的物品從 [topLeft] 翻倒掉落;炸彈掉下去不扣命,只掉落不飄字。播完呼叫 [onDone]。 */
+@Composable
+private fun BoxScope.MissedItem(item: BeltItem, topLeft: Offset, itemPx: Float, onDone: () -> Unit) {
+    val density = LocalDensity.current
+    val risePx = with(density) { 40.dp.toPx() }
+    val badgeW = with(density) { 96.dp.toPx() }
+    val badgeLift = with(density) { 56.dp.toPx() }
+    val dir = if (item.id % 2 == 0) 1f else -1f
+    val progress = remember { Animatable(0f) }
+    val finish by rememberUpdatedState(onDone)
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(MISS_MS, easing = LinearEasing))
+        finish()
+    }
+    ItemCard(
+        item = item,
+        isFront = false,
+        animatePulse = false,
+        cardRes = if (item.isBomb) null else PixelTone.Orange.normal,
+        modifier = Modifier
+            .align(Alignment.TopStart)
+            .offset { IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()) }
+            .graphicsLayer {
+                val p = progress.value
+                // 先稍微往外側傾,再像越過邊緣一樣加速往下掉出輸送帶。
+                translationX = dir * itemPx * 0.25f * p
+                translationY = itemPx * 1.3f * p * p
+                rotationZ = dir * 40f * FastOutSlowInEasing.transform(p)
+                alpha = 1f - ((p - 0.6f) / 0.4f).coerceIn(0f, 1f)
+            },
+    )
+    if (!item.isBomb) {
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .offset {
+                    val p = FastOutSlowInEasing.transform(progress.value)
+                    IntOffset(
+                        (topLeft.x + itemPx / 2f - badgeW / 2f).roundToInt(),
+                        (topLeft.y - badgeLift - risePx * p).roundToInt(),
+                    )
+                }
+                .graphicsLayer {
+                    val p = progress.value
+                    alpha = 1f - ((p - 0.65f) / 0.35f).coerceIn(0f, 1f)
+                    val pop = 1f + 0.25f * sin((p / 0.25f).coerceAtMost(1f) * (PI.toFloat() / 2f))
+                    scaleX = pop
+                    scaleY = pop
+                }
+                .ninePatch(PixelTone.Grey.normal)
+                .padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) { LifeLostContent() }
     }
 }
 

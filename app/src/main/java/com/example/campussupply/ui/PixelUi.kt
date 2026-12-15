@@ -148,6 +148,12 @@ internal enum class PixelTone(@param:DrawableRes val normal: Int, @param:Drawabl
     Yellow(R.drawable.ui_btn_yellow, R.drawable.ui_btn_yellow_pressed),
     Grey(R.drawable.ui_btn_grey, R.drawable.ui_btn_grey_pressed),
     Slate(R.drawable.ui_panel_slate, R.drawable.ui_panel_slate_pressed),
+
+    // 四個地點專用的顏色(Okabe-Ito 色盲友善色盤),由 docs/art/gen_bin_buttons.py 從藍色按鈕重新上色。
+    BinLibrary(R.drawable.ui_bin_library, R.drawable.ui_bin_library_pressed),
+    BinCafeteria(R.drawable.ui_bin_cafeteria, R.drawable.ui_bin_cafeteria_pressed),
+    BinClub(R.drawable.ui_bin_club, R.drawable.ui_bin_club_pressed),
+    BinDorm(R.drawable.ui_bin_dorm, R.drawable.ui_bin_dorm_pressed),
 }
 
 @Composable

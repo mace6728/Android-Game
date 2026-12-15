@@ -92,7 +92,7 @@ fun LevelResultScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(24.dp))
-        GameIcon(if (won) R.drawable.px_ui_trophy else R.drawable.px_ui_package, 80.dp)
+        GameIcon(if (won) R.drawable.px_ui_trophy else R.drawable.px_ui_heart_broken, 80.dp)
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(R.string.hud_level, def.number) + " · " + def.title(),

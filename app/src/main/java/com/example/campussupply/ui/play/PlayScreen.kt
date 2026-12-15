@@ -95,6 +95,7 @@ fun PlayScreen(
             flying += FlyingSortEntry(e, start, bin.center - fxOrigin)
         }
         if (!e.correct && settings.screenShakeOn) {
+            delay(WRONG_HIT_MS) // 物品撞到箱子的那一刻才震
             shake.snapTo(0f)
             shake.animateTo(1f, tween(380, easing = LinearEasing))
         }
