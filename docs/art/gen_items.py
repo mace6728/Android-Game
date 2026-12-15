@@ -175,23 +175,33 @@ def sprite_textbook():
 
 
 # ── 餐廳 ─────────────────────────────────────────────────────────────
-def sprite_noodles():
+def sprite_noodles():  # 拉麵:藍碗、黃麵、半顆蛋、蔥花,筷子夾起一撮麵
     g = new_grid()
-    line(g, 9, 1, 6, 6, "n")        # 筷子
-    line(g, 11, 1, 8, 6, "n")
-    rect(g, 3, 5, 12, 8, "z")       # 麵
-    for x in (4, 6, 8, 10, 12):
-        px(g, x, 6, "y")
-    for x in (3, 5, 7, 9, 11):
-        px(g, x, 7, "y")
-    rect(g, 2, 8, 13, 9, "b")       # 碗口
-    rect(g, 3, 10, 12, 11, "b")     # 碗身
-    rect(g, 5, 12, 10, 13, "b")     # 碗底
-    rect(g, 2, 8, 13, 8, "f")       # 碗口亮邊
-    shade(g, "b", "B", 3.2, 8, 10)
+    ellipse(g, 8, 8.5, 6.5, 5.6, "b")       # 碗(只留下半部)
+    for y in range(0, 9):
+        for x in range(SIZE):
+            g[y][x] = None
+    rect(g, 6, 13, 9, 13, "b")              # 碗腳
+    shade(g, "b", "B", 3.0, 8, 10)
+    rect(g, 2, 9, 13, 9, "f")               # 碗口亮邊
+    ellipse(g, 8, 8.6, 5.6, 2.4, "z")       # 麵堆
+    for y in range(9, SIZE):
+        for x in range(SIZE):
+            if g[y][x] == "z":
+                g[y][x] = None
+    for x, y in ((3, 8), (5, 7), (7, 8), (9, 7), (11, 8), (6, 8), (10, 8)):
+        px(g, x, y, "y")                    # 麵條的波浪
+    rect(g, 3, 6, 5, 7, "w")                # 半顆蛋
+    px(g, 4, 7, "o")
+    px(g, 8, 6, "g")                        # 蔥花
+    px(g, 12, 7, "g")
+    for y in range(3, 7):                   # 被夾起來的麵
+        px(g, 10, y, "z")
+    px(g, 11, 5, "y")
+    line(g, 14, 0, 9, 5, "n")               # 筷子
+    line(g, 15, 1, 11, 5, "N")
     outline(g)
     return g
-
 
 def sprite_rice_bowl():  # 飯糰
     g = new_grid()
@@ -263,43 +273,51 @@ def sprite_apple():
 
 
 # ── 社團 ─────────────────────────────────────────────────────────────
-def sprite_soccer():
+def sprite_soccer():  # 足球:中間一塊五角形,周圍的五角形被球的邊緣切掉一半,中間用縫線連起來
     g = new_grid()
     ellipse(g, 8, 8, 5.9, 5.9, "w")
     ball = [row[:] for row in g]
     shade(g, "w", "l", 6.0, 8, 8)
-    patches = [
-        (7, 6, 8, 9), (6, 7, 9, 8),
-        (7, 3, 8, 4), (3, 6, 4, 7), (11, 6, 12, 7),
-        (5, 11, 6, 12), (10, 11, 11, 12),
-    ]
-    for x0, y0, x1, y1 in patches:
+
+    def on_ball(x, y, c):
+        if ball[y][x] is not None:
+            g[y][x] = c
+
+    for x0, y0, x1, y1 in ((7, 6, 8, 6), (6, 7, 9, 8), (7, 9, 8, 9)):   # 中央五角形
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
-                if ball[y][x] is not None:
-                    g[y][x] = "d"
+                on_ball(x, y, "d")
+    seams = (((7, 5), (7, 4)), ((5, 7), (4, 7)), ((10, 7), (11, 7)), ((6, 10), (5, 11)), ((9, 10), (10, 11)))
+    for (ax, ay), (bx, by) in seams:                                    # 縫線
+        on_ball(ax, ay, "l")
+        on_ball(bx, by, "l")
+    edge = ((6, 2, 9, 3), (2, 6, 3, 8), (12, 6, 13, 8), (3, 11, 5, 13), (10, 11, 12, 13))
+    for x0, y0, x1, y1 in edge:                                         # 邊緣的半塊五角形
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                on_ball(x, y, "d")
+    px(g, 5, 4, "w")                                                    # 亮點
     outline(g)
     return g
 
 
-def sprite_music():  # 吉他
+def sprite_music():  # 音符(♫)
     g = new_grid()
-    ellipse(g, 5.8, 10.2, 3.9, 3.9, "p")
-    ellipse(g, 7.6, 8.2, 2.7, 2.7, "p")
-    shade(g, "p", "P", 3.5, 6, 10)
-    rect(g, 4, 10, 5, 11, "d")     # 音孔
-    px(g, 3, 8, "q")
-    px(g, 4, 7, "q")
-    px(g, 3, 9, "q")
-    line(g, 8, 8, 12, 4, "n")      # 琴頸
-    line(g, 9, 8, 13, 4, "n")
-    rect(g, 12, 1, 14, 3, "N")      # 琴頭
-    px(g, 13, 1, "y")
-    px(g, 14, 2, "y")
-    px(g, 6, 12, "z")
+    ellipse(g, 4.6, 12.3, 2.6, 1.9, "p")    # 兩個符頭
+    ellipse(g, 11.4, 11.0, 2.6, 1.9, "p")
+    rect(g, 6, 3, 6, 12, "p")               # 符桿
+    rect(g, 13, 2, 13, 11, "p")
+    for x in range(6, 14):                  # 符槓(微微往右上斜)
+        y0 = 3 - (x - 6) // 4
+        rect(g, x, y0, x, y0 + 1, "p")
+    for x in range(6, 14):                  # 第二條符槓 → 十六分音符感,比較好認
+        y0 = 6 - (x - 6) // 4
+        px(g, x, y0, "p")
+    shade(g, "p", "P", 3.0, 8, 8)
+    px(g, 3, 11, "q")                       # 符頭亮點
+    px(g, 10, 10, "q")
     outline(g)
     return g
-
 
 def sprite_basketball():
     g = new_grid()
@@ -325,19 +343,24 @@ def sprite_basketball():
     return g
 
 
-def sprite_palette():
+def sprite_palette():  # 調色盤 + 畫筆
     g = new_grid()
-    ellipse(g, 8, 8.5, 6.6, 5.6, "a")
-    shade(g, "a", "A", 5.5, 8, 8.5)
-    rect(g, 10, 10, 11, 11, None)   # 拇指孔
-    rect(g, 4, 6, 5, 7, "r")
-    rect(g, 7, 4, 8, 5, "e")
-    rect(g, 10, 5, 11, 6, "y")
-    rect(g, 4, 10, 5, 11, "g")
-    px(g, 4, 6, "h")
+    ellipse(g, 7.2, 9.4, 6.4, 4.9, "u")     # 盤面(淺木色,和餅乾的褐色分開)
+    ellipse(g, 13.4, 11.2, 2.0, 1.8, None)  # 右下的缺口
+    shade(g, "u", "a", 5.0, 7, 9.5)
+    rect(g, 10, 10, 10, 10, None)           # 拇指孔
+    paints = (("r", "h", 3, 7), ("b", "f", 6, 5), ("y", "z", 9, 6), ("g", "g", 3, 10), ("p", "q", 6, 11))
+    for c, hi, x, y in paints:              # 顏料(2x2,左上一點亮色)
+        rect(g, x, y, x + 1, y + 1, c)
+        px(g, x, y, hi)
+    line(g, 15, 0, 11, 4, "R")              # 畫筆:筆桿
+    line(g, 14, 0, 10, 4, "r")
+    px(g, 10, 5, "l")                       # 金屬環
+    px(g, 9, 5, "l")
+    px(g, 9, 6, "b")                        # 沾了藍色的筆尖
+    px(g, 8, 7, "b")
     outline(g)
     return g
-
 
 # ── 宿舍 ─────────────────────────────────────────────────────────────
 def sprite_bed():
@@ -355,40 +378,50 @@ def sprite_bed():
     return g
 
 
-def sprite_shirt():
+def sprite_shirt():  # T 恤(紅色,避免和最前面那件的黃色卡片撞色)
     g = new_grid()
-    rect(g, 4, 4, 11, 13, "y")
-    rect(g, 2, 4, 13, 4, "y")
-    rect(g, 1, 5, 3, 8, "y")
-    rect(g, 12, 5, 14, 8, "y")
-    rect(g, 6, 4, 9, 4, None)
-    rect(g, 6, 5, 9, 5, "Y")
-    rect(g, 10, 6, 11, 13, "Y")
-    rect(g, 14, 5, 14, 8, "Y")
-    rect(g, 12, 8, 13, 8, "Y")
-    rect(g, 7, 8, 8, 9, "w")
-    rect(g, 4, 12, 9, 12, "z")
+    rect(g, 4, 3, 11, 13, "r")              # 身體
+    rect(g, 1, 4, 3, 7, "r")                # 左袖
+    rect(g, 12, 4, 14, 7, "r")              # 右袖
+    rect(g, 3, 3, 12, 3, "r")               # 肩線
+    rect(g, 6, 3, 9, 3, None)               # 領口
+    px(g, 7, 4, None)
+    px(g, 8, 4, None)
+    rect(g, 6, 4, 6, 4, "R")                # 領口內側
+    rect(g, 9, 4, 9, 4, "R")
+    rect(g, 7, 5, 8, 5, "R")
+    rect(g, 1, 7, 3, 7, "R")                # 袖口
+    rect(g, 12, 7, 14, 7, "R")
+    rect(g, 10, 5, 11, 13, "R")             # 右側陰影
+    rect(g, 4, 13, 11, 13, "R")             # 下擺
+    rect(g, 4, 4, 5, 6, "h")                # 左肩亮部
+    px(g, 2, 5, "h")
     outline(g)
     return g
 
-
-def sprite_laundry():  # 襪子
+def sprite_laundry():  # 洗衣機
     g = new_grid()
-    rect(g, 5, 2, 9, 10, "m")       # 襪筒
-    rect(g, 5, 10, 13, 13, "m")     # 襪底
-    px(g, 13, 10, None)             # 腳尖修圓
-    px(g, 13, 13, None)
-    px(g, 5, 13, None)              # 腳跟修圓
-    rect(g, 5, 2, 9, 3, "w")        # 襪口
-    rect(g, 5, 4, 9, 4, "M")
-    rect(g, 5, 7, 9, 7, "w")        # 條紋
-    rect(g, 5, 11, 7, 12, "M")      # 腳跟
-    rect(g, 11, 11, 13, 12, "M")    # 腳尖
-    rect(g, 9, 5, 9, 10, "M")       # 右側陰影
-    rect(g, 7, 13, 12, 13, "M")
+    rect(g, 2, 1, 13, 14, "w")              # 機身
+    for x, y in ((2, 1), (13, 1), (2, 14), (13, 14)):
+        px(g, x, y, None)                   # 修圓角
+    rect(g, 13, 2, 13, 13, "l")             # 右側與底部陰影
+    rect(g, 3, 14, 12, 14, "l")
+    rect(g, 2, 4, 13, 4, "l")               # 操作面板分隔線
+    rect(g, 4, 2, 6, 2, "f")                # 顯示窗
+    px(g, 11, 2, "d")                       # 旋鈕
+    px(g, 9, 2, "r")                        # 電源燈
+    ellipse(g, 7.6, 9.4, 4.4, 4.4, "d")     # 門框
+    ellipse(g, 7.6, 9.4, 3.3, 3.3, "f")     # 玻璃
+    for y in range(10, SIZE):               # 下半部是水
+        for x in range(SIZE):
+            if g[y][x] == "f":
+                g[y][x] = "b"
+    px(g, 6, 11, "w")                       # 泡泡
+    px(g, 9, 12, "w")
+    px(g, 6, 8, "w")                        # 玻璃反光
+    px(g, 7, 7, "w")
     outline(g)
     return g
-
 
 def sprite_toy():  # 泰迪熊
     g = new_grid()
