@@ -94,21 +94,24 @@ $env:ANDROID_KEY_PASSWORD = "..."
 3. **商店資訊素材**：
    - 512×512 圖示：[`docs/store/icon-512.png`](store/icon-512.png)
    - 說明文字（中英文）：[`docs/store/listing.md`](store/listing.md)
-   - 手機螢幕截圖（中英文各 6 張）：[`docs/store/screenshots/`](store/screenshots/)
+   - 手機螢幕截圖（中英文各 7 張）：[`docs/store/screenshots/`](store/screenshots/)
    - 1024×500 主題圖片：[`docs/store/feature-graphic-zh-TW.png`](store/feature-graphic-zh-TW.png)、[`feature-graphic-en-US.png`](store/feature-graphic-en-US.png)
 4. 2023/11 之後建立的**個人開發者帳號**，必須先做封閉測試：**至少 12 位測試人員、連續 14 天**，才能申請正式版。
 5. 先上傳到「內部測試」確認可以安裝、雲端功能正常，再進封閉測試。
 
 ## 6. 資料安全表單參考
 
-| 資料類型 | 收集？ | 用途 | 來源 |
+| Play 表單類別 | 收集？ | 用途 | 來源 |
 |---|---|---|---|
-| 應用程式互動（開始 / 結束遊戲、升關、技能、暫停、設定變更） | 是 | 數據分析 | Firebase Analytics |
-| 當機記錄、診斷資料 | 是 | 應用程式效能 | Firebase Crashlytics |
-| 裝置或其他 ID（Firebase 安裝 ID、匿名使用者 ID） | 是 | 數據分析、應用程式功能（排行榜） | Firebase |
-| 遊戲分數與系統產生的名稱 | 是，公開顯示在排行榜 | 應用程式功能 | Firestore |
+| 位置 → 大概位置（由 IP 推估，不用 GPS） | 是 | 數據分析 | Firebase Analytics |
+| 應用程式活動 → 應用程式互動（開始 / 結束遊戲、升關、技能、暫停、設定變更） | 是 | 數據分析 | Firebase Analytics |
+| 應用程式活動 → 其他動作（遊戲分數與系統產生的名稱，公開顯示在排行榜） | 是 | 應用程式功能 | Firestore |
+| 應用程式資訊與效能 → 當機記錄、診斷資料 | 是 | 數據分析 | Firebase Crashlytics |
+| 裝置或其他 ID（Firebase 安裝 ID、匿名使用者 ID、廣告 ID） | 是 | 應用程式功能（排行榜）、數據分析 | Firebase |
 
+- 每一項都是「收集、不分享、非暫時處理、必要（使用者無法關閉）」。
+- 帳號：遊戲不能建立帳號，也不能用外部帳號登入（匿名驗證不算帳號）。
 - 傳輸過程是否加密：是（Firebase 一律使用 HTTPS）。
 - 是否與第三方分享：否（Google 以服務供應商身分處理，不算分享）。
-- 使用者能否要求刪除資料：可以，透過隱私權政策中的聯絡信箱。
-- 不收集：位置、聯絡人、照片、帳號名稱、電子郵件。
+- 使用者能否要求刪除資料：可以，刪除資料連結填隱私權政策網址，裡面寫了寄信刪除排行榜紀錄的方式。
+- 不收集：精確位置、聯絡人、照片、帳號名稱、電子郵件。

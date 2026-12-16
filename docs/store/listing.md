@@ -1,6 +1,6 @@
 # Play 商店資訊 / Store listing
 
-Play Console →「主要商店資訊」。每種語言各填一份：預設語言選 **中文（台灣）zh-TW**，再新增 **英文（美國）en-US** 翻譯。
+Play Console →「主要商店資訊」。每種語言各填一份：預設語言是 **英文（美國）en-US**（沒有翻譯的地區都看預設語言，英文比較多人看得懂），再新增 **中文（台灣）zh-TW** 翻譯。圖示兩種語言共用，主題圖片和截圖各用自己語言的版本。
 
 | 欄位 | 上限 |
 |---|---|
@@ -36,9 +36,10 @@ Campus Rush
 ・起大霧，遠處的物品要靠近才看得清
 ・圖書館整修，書本暫時改送宿舍
 過關拿星星，每關最多 3 顆，挑戰全部滿星。
+32 種校園物品會隨著關卡一路解鎖，打開物品圖鑑就能查看每樣東西該送去哪裡。
 
 【無盡模式】
-物品越來越快，看你能撐到第幾關。三種難度各有自己的排行榜，還能和全世界的玩家比分數。每隔一關會遇到特別主題：補給潮、炸彈警報、黃金時段、雙線快遞。
+解鎖全部物品後開啟。物品越來越快，看你能撐到第幾關。三種難度各有自己的排行榜，還能和全世界的玩家比分數。每隔一關會遇到特別主題：補給潮、炸彈警報、黃金時段、雙線快遞。
 
 【越玩越有深度】
 ・連續分對累積連擊，分數倍率最高 ×5
@@ -82,9 +83,10 @@ Campaign mode has 12 levels that follow a year of campus life: orientation, the 
 • Fog rolls in, and faraway items are hard to see
 • The library is closed, so books go to the dorm for now
 Clear a level to earn up to 3 stars, and go for a perfect run.
+32 campus items unlock as you progress, and the item guide shows where each one belongs.
 
 ENDLESS MODE
-Items get faster and faster. How far can you get? Each of the three difficulties has its own leaderboard, and you can compare scores with players around the world. Every other level brings a special theme: Supply Rush, Bomb Alert, Golden Hour and Express Run.
+Opens once you have unlocked every item. Items get faster and faster. How far can you get? Each of the three difficulties has its own leaderboard, and you can compare scores with players around the world. Every other level brings a special theme: Supply Rush, Bomb Alert, Golden Hour and Express Run.
 
 EASY TO LEARN, HARD TO MASTER
 • Sort correctly in a row to build a combo, up to a ×5 score multiplier
@@ -122,18 +124,19 @@ Ready for a whole semester of deliveries?
 
 ## 螢幕截圖 / Screenshots
 
-每種語言 6 張，1080×1920（16:9），照下面的順序上傳。Play 規定長邊不能超過短邊的 2 倍，
+每種語言 7 張，1080×1920（16:9），照下面的順序上傳。Play 規定長邊不能超過短邊的 2 倍，
 模擬器原本的 1080×2400 超過了，所以拍攝時把畫面改成 1080×1920。
 
 | # | 檔名 | 內容 |
 |---|---|---|
 | 1 | `01_start.png` | 主選單 |
-| 2 | `02_endless.png` | 無盡模式：連擊 ×3、技能 |
+| 2 | `02_endless.png` | 無盡模式第 3 關「補給潮」：連擊 ×5、四個地點、新物品 |
 | 3 | `03_levels.png` | 關卡選擇和星星 |
 | 4 | `04_level_intro.png` | 第 9 關「大霧來襲」的規則說明 |
-| 5 | `05_fog_level.png` | 大霧關：四個地點，遠處物品變成「?」 |
-| 6 | `06_level_clear.png` | 第 1 關滿星過關 |
+| 5 | `05_fog_level.png` | 大霧關：遠處物品變成「?」，上方是關卡目標進度條 |
+| 6 | `06_level_clear.png` | 第 2 關滿星過關，預告下一關的新物品 |
+| 7 | `07_item_guide.png` | 物品圖鑑：已解鎖 24 / 32，未解鎖的標出第幾關開放 |
 
 截圖都是 Campus Rush 實際執行的畫面，遊戲過程是自動遊玩、真的分類出來的。
-只有第 1、3 張的關卡星數是事先寫進存檔的，用來呈現玩到一半的進度。
-狀態列用 Android 的 demo 模式固定成 9:00、滿電。
+關卡進度是事先寫進存檔的：第 1、2 張用打到第 11 關的存檔（無盡模式已開啟），其他用打到第 8 關的存檔。
+狀態列用 Android 的 demo 模式固定成 9:00、滿電、滿格訊號，每張都換上同一條狀態列。
