@@ -54,6 +54,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     var confirmClear by remember { mutableStateOf(false) }
+    val tap = LocalTapSound.current
 
     Column(
         modifier = Modifier
@@ -80,6 +81,13 @@ fun SettingsScreen(
         }
 
         SettingsCard(stringResource(R.string.settings_section_feedback)) {
+            SwitchRow(
+                icon = if (settings.musicOn) R.drawable.px_ui_volume_on else R.drawable.px_ui_volume_off,
+                title = stringResource(R.string.settings_music),
+                desc = stringResource(R.string.settings_music_desc),
+                checked = settings.musicOn,
+                onCheckedChange = { v -> onChange { it.copy(musicOn = v) } },
+            )
             SwitchRow(
                 icon = if (settings.soundOn) R.drawable.px_ui_volume_on else R.drawable.px_ui_volume_off,
                 title = stringResource(R.string.settings_sound),
@@ -140,7 +148,10 @@ fun SettingsScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(role = Role.Button) { confirmClear = true }
+                    .clickable(role = Role.Button) {
+                        tap()
+                        confirmClear = true
+                    }
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -213,11 +224,15 @@ private fun SwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val tap = LocalTapSound.current
     Row(
         Modifier
             .fillMaxWidth()
             // 整列是一個開關:TalkBack 只會聚焦一次,念出標題、說明與開 / 關狀態。
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+            .toggleable(value = checked, role = Role.Switch) {
+                tap()
+                onCheckedChange(it)
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -5,11 +5,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.example.campussupply.data.AnalyticsEvent
 import com.example.campussupply.data.GameSettings
+import com.example.campussupply.data.Sfx
 import com.example.campussupply.game.CampaignProgress
 import com.example.campussupply.game.Difficulty
 import com.example.campussupply.game.GameEngine
 import com.example.campussupply.game.GameEvent
+import com.example.campussupply.game.BeltItem
+import com.example.campussupply.game.GameState
+import com.example.campussupply.game.ItemType
 import com.example.campussupply.game.Phase
+import com.example.campussupply.game.Skill
+import com.example.campussupply.game.SortEffect
 import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -30,6 +36,7 @@ class GameViewModelTest {
     private var campaign = FakeCampaignStore()
     private var settingsStore = FakeSettingsStore()
     private val sound = FakeSound()
+    private val music = FakeMusic()
     private val analytics = FakeAnalytics()
 
     private fun viewModel() = GameViewModel(
@@ -39,6 +46,7 @@ class GameViewModelTest {
         sound = sound,
         analytics = analytics,
         engine = GameEngine(Random(42)),
+        music = music,
     )
 
     // ---- 測試輔助 ----
@@ -215,7 +223,9 @@ class GameViewModelTest {
         assertEquals(listOf(20 to Difficulty.NORMAL), scores.submissions)
         assertTrue(vm.state.value.newRecord)
         assertEquals(listOf(20), vm.topScores.value)
-        assertTrue(GameEvent.GameOver in sound.played)
+        // 破紀錄的那一局,結束音效換成破紀錄的音樂。
+        assertTrue(Sfx.NEW_RECORD in sound.played)
+        assertFalse(Sfx.GAME_OVER in sound.played)
 
         // 結束後再收到 tick(例如 UI 還沒來得及停下迴圈)也不會重複送出分數。
         vm.run(5f)
@@ -289,7 +299,7 @@ class GameViewModelTest {
 
         val expected = List(GameEngine.START_LIVES) { GameEvent.Wrong } + GameEvent.GameOver
         assertEquals(expected, events)
-        assertEquals(expected, sound.played)
+        assertEquals(List(GameEngine.START_LIVES) { Sfx.WRONG } + Sfx.GAME_OVER, sound.played)
         vm.assertEndsOn(Screen.GameOver)
         assertEquals(0, vm.state.value.lives)
     }
@@ -512,6 +522,68 @@ class GameViewModelTest {
         assertEquals(1, analytics.named(AnalyticsEvent.SETTING_CHANGED).size)
     }
 
+    // ---- 音效與音樂 ----
+
+    @Test
+    fun `music plays only while it is switched on and the app is in the foreground`() {
+        val vm = viewModel()
+        assertTrue(music.enabled)
+        assertFalse("App 還沒進前景前不播", music.playing)
+
+        vm.onAppForeground()
+        assertTrue(music.playing)
+
+        vm.onAppBackground()
+        assertFalse(music.playing)
+
+        vm.onAppForeground()
+        vm.updateSettings { it.copy(musicOn = false) }
+        assertFalse(music.playing)
+        assertFalse(settingsStore.stored.musicOn)
+        assertEquals("music", analytics.named(AnalyticsEvent.SETTING_CHANGED).single().params["setting"])
+    }
+
+    @Test
+    fun `music stays off when it was switched off last time`() {
+        settingsStore = FakeSettingsStore(GameSettings(musicOn = false))
+        val vm = viewModel()
+        vm.onAppForeground()
+        assertFalse(music.playing)
+        assertTrue("音效和音樂分開開關", sound.enabled)
+    }
+
+    @Test
+    fun `sorting plays the correct sound, then a combo sound when the multiplier goes up`() {
+        val vm = viewModel()
+        vm.startGame()
+        repeat(5) { vm.sortNext(correct = true) }
+        assertEquals(List(4) { Sfx.CORRECT } + Sfx.COMBO, sound.played.filter { it == Sfx.CORRECT || it == Sfx.COMBO })
+    }
+
+    @Test
+    fun `each skill has its own sound`() {
+        val used = listOf(GameEvent.SkillUsed)
+        assertEquals(listOf(Sfx.FREEZE), soundsFor(used, GameState(), Skill.FREEZE))
+        assertEquals(listOf(Sfx.CLEAR), soundsFor(used, GameState(), Skill.CLEAR))
+    }
+
+    @Test
+    fun `sorting a bomb plays the explosion instead of the wrong buzz`() {
+        val bomb = BeltItem(id = 1, type = ItemType.BOMB, y = 0.8f, x = 0.5f)
+        val after = GameState(lastSort = SortEffect(1, bomb, slot = 0, correct = false, correctSlot = -1, points = 0))
+        assertEquals(listOf(Sfx.BOMB), soundsFor(listOf(GameEvent.Wrong), after, null))
+    }
+
+    @Test
+    fun `stars on the result screen rise in pitch and buttons tap`() {
+        val vm = viewModel()
+        vm.playStarSound(0)
+        vm.playStarSound(2)
+        vm.playTap()
+        assertEquals(listOf(Sfx.STAR, Sfx.STAR, Sfx.TAP), sound.played)
+        assertTrue(sound.rates[1] > sound.rates[0])
+    }
+
     // ---- 生命週期 ----
 
     @Test
@@ -527,5 +599,6 @@ class GameViewModelTest {
         store.clear()
 
         assertTrue(sound.released)
+        assertTrue(music.released)
     }
 }

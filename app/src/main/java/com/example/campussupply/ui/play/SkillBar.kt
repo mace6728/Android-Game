@@ -54,7 +54,7 @@ private fun SkillButton(
     modifier: Modifier,
 ) {
     // 用 heightIn 而不是固定高度:系統字體放大時按鈕會跟著變高,文字才不會被截掉。
-    PixelButton(PixelTone.Slate, onClick, modifier.heightIn(min = 56.dp), enabled) {
+    PixelButton(PixelTone.Slate, onClick, modifier.heightIn(min = 56.dp), enabled, tapSound = false) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GameIcon(skill.iconRes(), 32.dp)
             Spacer(Modifier.width(6.dp))

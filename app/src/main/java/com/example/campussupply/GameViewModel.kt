@@ -21,6 +21,10 @@ import com.example.campussupply.data.ScoreRepository
 import com.example.campussupply.data.ScoreStore
 import com.example.campussupply.data.SettingsRepository
 import com.example.campussupply.data.SettingsStore
+import com.example.campussupply.data.BackgroundMusic
+import com.example.campussupply.data.MusicPlayer
+import com.example.campussupply.data.NoMusic
+import com.example.campussupply.data.Sfx
 import com.example.campussupply.data.SoundEffects
 import com.example.campussupply.data.SoundPlayer
 import com.example.campussupply.data.gamePreferences
@@ -63,6 +67,7 @@ class GameViewModel(
     private val globalScores: GlobalScores = NoGlobalScores,
     /** 雲端操作失敗時的紀錄方式;單元測試沒有 android.util.Log,所以可以換掉。 */
     private val logCloudError: (String, Throwable) -> Unit = { message, e -> Log.w(TAG, message, e) },
+    private val music: BackgroundMusic = NoMusic,
 ) : ViewModel() {
 
     private val _settings = MutableStateFlow(settingsStore.load())
@@ -70,6 +75,7 @@ class GameViewModel(
 
     init {
         sound.enabled = _settings.value.soundOn
+        music.enabled = _settings.value.musicOn
     }
 
     /** 這一局開始時的難度。設定頁只能在主選單開啟,但還是記下來,確保分數記到正確的排行榜。 */
@@ -183,8 +189,21 @@ class GameViewModel(
 
     fun sort(slot: Int) = publish(engine.sort(slot))
 
-    /** 結算頁的星星一顆顆出現時,每顆配一個音效(跟著「音效」設定)。 */
-    fun playStarSound() = sound.play(GameEvent.Correct)
+    /** 結算頁的星星一顆顆出現時,每顆配一個音效;第 [index] 顆(從 0 起算)音高一顆比一顆高。 */
+    fun playStarSound(index: Int = 0) = sound.play(Sfx.STAR, 1f + STAR_PITCH_STEP * index)
+
+    /** 按鈕、開關等介面點擊聲(跟著「音效」設定)。 */
+    fun playTap() = sound.play(Sfx.TAP)
+
+    /** App 回到前景:繼續播背景音樂。 */
+    fun onAppForeground() {
+        music.foreground = true
+    }
+
+    /** App 進入背景(切走、鎖屏):暫停背景音樂。 */
+    fun onAppBackground() {
+        music.foreground = false
+    }
 
     /** 遊玩畫面的結束動畫播完(或玩家按返回略過)後,切到這一局的結果畫面。 */
     fun showResult() {
@@ -205,7 +224,7 @@ class GameViewModel(
                 ),
             )
         }
-        publish(events)
+        publish(events, skill)
     }
 
     /** 玩家自己按暫停鈕或返回鍵。 */
@@ -280,6 +299,7 @@ class GameViewModel(
         _settings.value = updated
         settingsStore.save(updated)
         sound.enabled = updated.soundOn
+        music.enabled = updated.musicOn
         _topScores.value = scores.topScores(updated.difficulty)
         trackSettingChanges(old, updated)
         if (old.difficulty != updated.difficulty) refreshGlobalBoard()
@@ -333,6 +353,7 @@ class GameViewModel(
             }
         }
         changed("sound", old.soundOn, new.soundOn)
+        changed("music", old.musicOn, new.musicOn)
         changed("vibration", old.vibrationOn, new.vibrationOn)
         changed("screen_shake", old.screenShakeOn, new.screenShakeOn)
         changed("wrong_hint", old.wrongHintOn, new.wrongHintOn)
@@ -365,18 +386,17 @@ class GameViewModel(
         publish(engine.update(dt))
     }
 
-    private fun publish(events: List<GameEvent>) {
+    /** [skill]:這批事件是哪個技能觸發的(凍結與清場的音效不同)。 */
+    private fun publish(events: List<GameEvent>, skill: Skill? = null) {
         // 已經結算、正在播結束動畫:保留結算時的快照(含破紀錄旗標),不再被之後的 tick 蓋掉。
         if (resultScreen != null && engine.snapshot().phase.isFinished) return
-        events.forEach {
-            sound.play(it)
-            _events.tryEmit(it)
-        }
+        events.forEach { _events.tryEmit(it) }
         var snapshot = engine.snapshot()
         trackProgress(events, snapshot)
         if (snapshot.phase.isFinished && _screen.value == Screen.Play && resultScreen == null) {
             snapshot = finishGame(snapshot)
         }
+        soundsFor(events, snapshot, skill).forEach { sound.play(it) }
         _state.value = snapshot
     }
 
@@ -453,6 +473,7 @@ class GameViewModel(
 
     override fun onCleared() {
         sound.release()
+        music.release()
     }
 
     companion object {
@@ -461,7 +482,10 @@ class GameViewModel(
         /** 單次 [tick] 最多推進的秒數。 */
         const val MAX_DT = 0.05f
 
-        /** 正式環境的組裝方式:SharedPreferences、ToneGenerator,有 Firebase 設定檔時再加上雲端服務。 */
+        /** 結算頁每多一顆星,音高往上調的比例(約一個全音)。 */
+        const val STAR_PITCH_STEP = 0.12f
+
+        /** 正式環境的組裝方式:SharedPreferences、SoundPool、MediaPlayer,有 Firebase 設定檔時再加上雲端服務。 */
         fun factory(application: Application): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val prefs = gamePreferences(application)
@@ -470,11 +494,36 @@ class GameViewModel(
                     scores = ScoreRepository(prefs),
                     campaign = CampaignRepository(prefs),
                     settingsStore = SettingsRepository(prefs),
-                    sound = SoundPlayer(),
+                    sound = SoundPlayer(application),
                     analytics = createAnalytics(application, cloud),
                     globalScores = createGlobalScores(cloud),
+                    music = MusicPlayer(application),
                 )
             }
         }
+    }
+}
+
+/**
+ * 一批遊戲事件要播哪些音效。[after] 是事件發生後的快照(結束時已帶有破紀錄旗標)。
+ * - 分對時連擊倍率剛好升級,改播連擊音效;
+ * - 分錯的是炸彈,播爆炸聲;
+ * - 技能依種類播不同的音效;
+ * - 遊戲結束且破紀錄,改播破紀錄的音樂。
+ */
+internal fun soundsFor(events: List<GameEvent>, after: GameState, skill: Skill?): List<Sfx> = events.map { e ->
+    when (e) {
+        GameEvent.Correct -> {
+            val combo = after.combo
+            if (combo > 0 && GameEngine.multiplierFor(combo) > GameEngine.multiplierFor(combo - 1)) Sfx.COMBO else Sfx.CORRECT
+        }
+        GameEvent.Wrong -> if (after.lastSort?.item?.isBomb == true) Sfx.BOMB else Sfx.WRONG
+        GameEvent.Missed -> Sfx.MISS
+        GameEvent.SkillEarned -> Sfx.SKILL_EARNED
+        GameEvent.SkillUsed -> if (skill == Skill.FREEZE) Sfx.FREEZE else Sfx.CLEAR
+        GameEvent.LevelUp -> Sfx.LEVEL_UP
+        GameEvent.LevelCleared -> Sfx.LEVEL_CLEAR
+        GameEvent.BinsShuffled -> Sfx.SHUFFLE
+        GameEvent.GameOver -> if (after.newRecord) Sfx.NEW_RECORD else Sfx.GAME_OVER
     }
 }

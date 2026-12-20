@@ -9,9 +9,10 @@ import com.example.campussupply.data.GameSettings
 import com.example.campussupply.data.ScoreStore
 import com.example.campussupply.data.SettingsStore
 import com.example.campussupply.data.SoundEffects
+import com.example.campussupply.data.Sfx
+import com.example.campussupply.data.BackgroundMusic
 import com.example.campussupply.game.CampaignProgress
 import com.example.campussupply.game.Difficulty
-import com.example.campussupply.game.GameEvent
 
 /** 記憶體版 SharedPreferences,讓 repository 的測試不需要 Android 環境。 */
 class FakeSharedPreferences : SharedPreferences {
@@ -111,13 +112,29 @@ class FakeSettingsStore(initial: GameSettings = GameSettings()) : SettingsStore 
 
 class FakeSound : SoundEffects {
     override var enabled: Boolean = true
-    val played = mutableListOf<GameEvent>()
+    val played = mutableListOf<Sfx>()
+    val rates = mutableListOf<Float>()
     var released = false
         private set
 
-    override fun play(event: GameEvent) {
-        played += event
+    override fun play(sfx: Sfx, rate: Float) {
+        played += sfx
+        rates += rate
     }
+
+    override fun release() {
+        released = true
+    }
+}
+
+class FakeMusic : BackgroundMusic {
+    override var enabled: Boolean = false
+    override var foreground: Boolean = false
+    var released = false
+        private set
+
+    /** 真的 MusicPlayer 只有兩者都成立時才會發出聲音。 */
+    val playing get() = enabled && foreground && !released
 
     override fun release() {
         released = true

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,6 +105,11 @@ private fun DrawScope.drawNinePatch(image: ImageBitmap, ins: NineInsets, unit: I
 }
 
 /**
+ * 介面點擊聲。由 CampusApp 提供(會跟著「音效」設定),預設什麼都不做,所以預覽與測試不需要設定。
+ */
+internal val LocalTapSound = staticCompositionLocalOf<() -> Unit> { {} }
+
+/**
  * 像素按鈕:平常畫 [normal],按住時換成 [pressed] 並讓內容往下沉一點。
  * 九宮格下緣有立體陰影,所以內容會整體往上抬一些,看起來才在按鈕正面的中央。
  */
@@ -117,8 +123,11 @@ internal fun PixelButton(
     role: Role = Role.Button,
     /** 單選的選項才需要:告訴 TalkBack 這個按鈕目前有沒有被選中。 */
     selected: Boolean? = null,
+    /** 點下去是否播放介面點擊聲;技能鈕等本身就有音效的按鈕關掉,避免兩個聲音疊在一起。 */
+    tapSound: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val tap = LocalTapSound.current
     val interaction = remember { MutableInteractionSource() }
     val isPressed by interaction.collectIsPressedAsState()
     val down = isPressed && enabled
@@ -132,7 +141,10 @@ internal fun PixelButton(
                 indication = null,
                 enabled = enabled,
                 role = role,
-                onClick = onClick,
+                onClick = {
+                    if (tapSound) tap()
+                    onClick()
+                },
             )
             .padding(top = if (down) 3.dp else 0.dp, bottom = if (down) 0.dp else 6.dp),
         contentAlignment = Alignment.Center,
@@ -164,8 +176,9 @@ internal fun PixelButton(
     enabled: Boolean = true,
     role: Role = Role.Button,
     selected: Boolean? = null,
+    tapSound: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
-) = PixelButton(tone.normal, tone.pressed, onClick, modifier, enabled, role, selected, content)
+) = PixelButton(tone.normal, tone.pressed, onClick, modifier, enabled, role, selected, tapSound, content)
 
 /** 白底(或其他底色)的像素面板,內容自動留出邊框。 */
 @Composable
@@ -186,6 +199,7 @@ internal fun PixelCard(
  */
 @Composable
 internal fun PixelToggle(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
+    val tap = LocalTapSound.current
     Box(
         modifier = modifier
             .size(width = 66.dp, height = 42.dp)
@@ -196,7 +210,10 @@ internal fun PixelToggle(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         role = Role.Switch,
-                    ) { onCheckedChange(!checked) }
+                    ) {
+                        tap()
+                        onCheckedChange(!checked)
+                    }
                 } else {
                     Modifier
                 },
