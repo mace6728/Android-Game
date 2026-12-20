@@ -89,6 +89,9 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.kotlinx.coroutines.play.services)
+    // play-services-base(Firebase 帶進來的)只依賴 fragment 1.1.0,Play Console 標為過時 SDK。
+    // 這裡直接指定新版,覆蓋掉舊的遞移依賴。
+    implementation(libs.androidx.fragment)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
