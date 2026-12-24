@@ -20,6 +20,8 @@ enum class Language(val label: String, val tag: String) {
 /** 玩家可以在設定頁調整的所有選項。 */
 data class GameSettings(
     val soundOn: Boolean = true,
+    /** 背景音樂,和音效分開開關。 */
+    val musicOn: Boolean = true,
     val vibrationOn: Boolean = true,
     /** 答錯時整個畫面抖一下。 */
     val screenShakeOn: Boolean = true,
@@ -36,6 +38,7 @@ class SettingsRepository(private val prefs: SharedPreferences) : SettingsStore {
         val defaults = GameSettings()
         return GameSettings(
             soundOn = prefs.getBoolean(KEY_SOUND, defaults.soundOn),
+            musicOn = prefs.getBoolean(KEY_MUSIC, defaults.musicOn),
             vibrationOn = prefs.getBoolean(KEY_VIBRATION, defaults.vibrationOn),
             screenShakeOn = prefs.getBoolean(KEY_SHAKE, defaults.screenShakeOn),
             wrongHintOn = prefs.getBoolean(KEY_HINT, defaults.wrongHintOn),
@@ -51,6 +54,7 @@ class SettingsRepository(private val prefs: SharedPreferences) : SettingsStore {
     override fun save(settings: GameSettings) {
         prefs.edit()
             .putBoolean(KEY_SOUND, settings.soundOn)
+            .putBoolean(KEY_MUSIC, settings.musicOn)
             .putBoolean(KEY_VIBRATION, settings.vibrationOn)
             .putBoolean(KEY_SHAKE, settings.screenShakeOn)
             .putBoolean(KEY_HINT, settings.wrongHintOn)
@@ -62,6 +66,7 @@ class SettingsRepository(private val prefs: SharedPreferences) : SettingsStore {
     private companion object {
         // 音效沿用舊版的 key,升級後原本的選擇不會被重設。
         const val KEY_SOUND = "sound_enabled"
+        const val KEY_MUSIC = "music_enabled"
         const val KEY_VIBRATION = "vibration_enabled"
         const val KEY_SHAKE = "screen_shake_enabled"
         const val KEY_HINT = "wrong_hint_enabled"

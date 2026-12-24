@@ -77,7 +77,9 @@
     <string name="settings_section_language">Language</string>
     <string name="settings_section_data">Data</string>
     <string name="settings_sound">Sound</string>
-    <string name="settings_sound_desc">Beeps for sorting, mistakes and level-ups</string>
+    <string name="settings_sound_desc">Effects for sorting, combos, buttons and results</string>
+    <string name="settings_music">Music</string>
+    <string name="settings_music_desc">Looping soundtrack on the menu and in game</string>
     <string name="settings_vibration">Vibration</string>
     <string name="settings_vibration_desc">Vibrate on a wrong or missed item</string>
     <string name="settings_shake">Screen shake</string>

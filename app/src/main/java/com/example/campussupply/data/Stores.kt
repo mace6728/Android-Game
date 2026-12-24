@@ -4,10 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.example.campussupply.game.CampaignProgress
 import com.example.campussupply.game.Difficulty
-import com.example.campussupply.game.GameEvent
 
 /*
- * ViewModel 只依賴這幾個介面,不認識 SharedPreferences / ToneGenerator,
+ * ViewModel 只依賴這幾個介面,不認識 SharedPreferences / SoundPool / MediaPlayer,
  * 所以單元測試可以換成記憶體版的假物件,不需要 Android 環境。
  */
 
@@ -39,11 +38,36 @@ interface CampaignStore {
     fun clearAll()
 }
 
-/** 遊戲事件對應的音效。 */
+/** 遊戲裡用到的每一種音效。音檔在 res/raw/sfx_*.ogg,由 docs/audio/gen_audio.py 合成。 */
+enum class Sfx {
+    TAP, CORRECT, COMBO, WRONG, MISS, BOMB, SKILL_EARNED, FREEZE, CLEAR,
+    LEVEL_UP, SHUFFLE, LEVEL_CLEAR, NEW_RECORD, GAME_OVER, STAR,
+}
+
+/** 音效播放。[enabled] 對應設定頁的「音效」開關。 */
 interface SoundEffects {
     var enabled: Boolean
-    fun play(event: GameEvent)
+
+    /** 播放 [sfx];[rate] 是播放速度(也就是音高),1 = 原本的音高。 */
+    fun play(sfx: Sfx, rate: Float = 1f)
     fun release()
+}
+
+/**
+ * 背景音樂。只有 [enabled](設定頁的「音樂」開關)而且 [foreground](App 在前景)時才會播放,
+ * 切到背景會暫停,回來從原本的位置繼續。
+ */
+interface BackgroundMusic {
+    var enabled: Boolean
+    var foreground: Boolean
+    fun release()
+}
+
+/** 不播音樂;單元測試與不需要音樂的地方用。 */
+object NoMusic : BackgroundMusic {
+    override var enabled: Boolean = false
+    override var foreground: Boolean = false
+    override fun release() = Unit
 }
 
 internal const val PREFS_NAME = "campus_supply"

@@ -54,8 +54,8 @@ import kotlinx.coroutines.delay
 fun LevelResultScreen(
     state: GameState,
     reduceMotion: Boolean = false,
-    /** 每一顆拿到的星星出現時呼叫,用來播音效。 */
-    onStar: () -> Unit = {},
+    /** 每一顆拿到的星星出現時呼叫(參數是第幾顆,從 0 起算),用來播音效。 */
+    onStar: (Int) -> Unit = {},
     onNext: () -> Unit,
     onRetry: () -> Unit,
     onSelect: () -> Unit,
@@ -74,7 +74,7 @@ fun LevelResultScreen(
         if (won) {
             for (i in 1..3) {
                 step = i
-                if (i <= state.stars) playStar()
+                if (i <= state.stars) playStar(i - 1)
                 delay(STAR_GAP_MS)
             }
         }

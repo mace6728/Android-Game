@@ -85,7 +85,9 @@
     <string name="settings_section_language">語言</string>
     <string name="settings_section_data">資料</string>
     <string name="settings_sound">音效</string>
-    <string name="settings_sound_desc">分類、答錯、升關時的提示音</string>
+    <string name="settings_sound_desc">分類、連擊、按鈕與結算時的音效</string>
+    <string name="settings_music">背景音樂</string>
+    <string name="settings_music_desc">主選單與遊戲中的循環配樂</string>
     <string name="settings_vibration">震動</string>
     <string name="settings_vibration_desc">答錯或漏接時手機震動</string>
     <string name="settings_shake">畫面震動</string>

@@ -4,6 +4,7 @@ import com.example.campussupply.FakeSharedPreferences
 import com.example.campussupply.game.Difficulty
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingsRepositoryTest {
@@ -20,6 +21,7 @@ class SettingsRepositoryTest {
     fun `saved settings are loaded back unchanged`() {
         val custom = GameSettings(
             soundOn = false,
+            musicOn = false,
             vibrationOn = false,
             screenShakeOn = false,
             wrongHintOn = false,
@@ -51,5 +53,14 @@ class SettingsRepositoryTest {
     fun `the sound preference saved by the old version is still honoured`() {
         prefs.putRaw("sound_enabled", false)
         assertFalse(repo.load().soundOn)
+    }
+
+    @Test
+    fun `music defaults to on and is saved separately from sound effects`() {
+        assertTrue(repo.load().musicOn)
+        repo.save(GameSettings(soundOn = true, musicOn = false))
+        val loaded = SettingsRepository(prefs).load()
+        assertFalse(loaded.musicOn)
+        assertTrue(loaded.soundOn)
     }
 }
