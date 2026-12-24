@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -212,22 +215,31 @@ private fun SmallMenuButton(icon: Int, label: String, modifier: Modifier, onClic
     }
 }
 
-/** 蓋在畫面上的對話框:內容可以捲動,下方一顆「關閉」;按返回鍵或點外面也會關。 */
+/**
+ * 蓋在畫面上的對話框:內容可以捲動,下方一顆「關閉」;按返回鍵或點外面也會關。
+ *
+ * Dialog 開在自己的視窗裡,會把 LocalContext / LocalConfiguration 換回 Activity 的(也就是系統語言),
+ * 所以要把外面 [Localized] 給的語言再帶進去,不然遊戲設成中文、手機是英文時,對話框會變英文。
+ */
 @Composable
 private fun PixelDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
     Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = 620.dp)
-                .ninePatch(R.drawable.ui_panel_tan)
-                .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { content() }
-            Spacer(Modifier.height(12.dp))
-            PixelButton(PixelTone.Grey, onDismiss, Modifier.width(160.dp).height(56.dp)) {
-                Text(stringResource(R.string.dialog_close), color = Ink, fontWeight = FontWeight.Bold)
+        CompositionLocalProvider(LocalContext provides context, LocalConfiguration provides configuration) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 620.dp)
+                    .ninePatch(R.drawable.ui_panel_tan)
+                    .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { content() }
+                Spacer(Modifier.height(12.dp))
+                PixelButton(PixelTone.Grey, onDismiss, Modifier.width(160.dp).height(56.dp)) {
+                    Text(stringResource(R.string.dialog_close), color = Ink, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
