@@ -58,7 +58,7 @@ Unit tests check that every level is well-formed and that a player who makes no 
 1. **Combo multiplier**: consecutive correct sorts build a combo; every 5 adds +1 to the multiplier, up to ×5. A wrong sort or a miss resets it.
 2. **Skills**: every 6 correct sorts alternately grants "Freeze" (the belt stops for 4 seconds) or "Clear" (removes every item on the belt, +5 points each). Up to 3 of each can be stored.
 3. **Leaderboards and campaign progress**: the top 5 Endless scores per difficulty are saved on the device (SharedPreferences), and the game over screen shows a new record. Campaign stars and unlocks are saved locally too. With Firebase configured, Endless scores also go to a **global leaderboard** (Firestore, anonymous sign-in, system-generated player names).
-4. **Synthesized sound + haptics**: sounds come from `ToneGenerator` (no audio files, so no licensing concerns), and wrong sorts vibrate. Both can be turned off separately in Settings.
+4. **Original music, sound effects + haptics**: a looping background track and 15 sound effects, all synthesized by this project's own script (`docs/audio/gen_audio.py`, no outside samples, so no licensing concerns). Music pauses when the app goes to the background, and wrong sorts vibrate. Music, sound effects and vibration can each be turned off in Settings.
 5. **Sort feedback animations**: on a correct sort the item flies into the bin, the bin bounces and a `+points` label floats up. On a wrong sort the item bounces back, the bin shakes and flashes red, the screen shakes, a `-1` heart floats up, and the correct bin lights up to show where the item should have gone. The engine only records what was sorted, where, and whether it was right (`GameState.lastSort`); all animation lives in the UI layer.
 6. **Special items and level themes**: so levels aren't just "a bit faster". Gold items are a reward on top of the risk (×3 points), and bombs reverse the habit of tapping, forcing players to look before they tap. From level 3, odd levels draw a theme: **Supply Rush** (denser items), **Bomb Alert** (frequent bombs), **Golden Hour** (lots of gold items), **Express Run** (only two destinations, but faster). Themes never repeat back to back, and the belt takes on the theme's color with a banner. All rules are in `GameEngine` (`LevelTheme`, `nextTheme`); the screen only draws.
 7. **Settings and bilingual UI**: Settings covers sound, vibration, screen shake, wrong-answer hint and difficulty (Easy / Normal / Hard, which changes belt speed and spawn rate). Language switches instantly between Traditional Chinese and English without a restart. All text is in `strings.xml` (`values/` for Chinese, `values-en/` for English), settings are stored in SharedPreferences, and the first launch follows the system language.
@@ -87,7 +87,8 @@ app/src/main/java/com/example/campussupply/
 │   ├── ScoreRepository.kt Top 5 scores per difficulty
 │   ├── CampaignRepository.kt Best stars per campaign level
 │   ├── SettingsRepository.kt  Reads and writes GameSettings (sound, vibration, difficulty, language…)
-│   └── SoundPlayer.kt     ToneGenerator sounds
+│   ├── SoundPlayer.kt     Sound effects (SoundPool, files in res/raw)
+│   └── MusicPlayer.kt     Looping background music (MediaPlayer)
 └── ui/
     ├── Theme.kt           Colors and shared sizes (Dimens)
     ├── StartScreen.kt, GameOverScreen.kt, SettingsScreen.kt
@@ -166,7 +167,7 @@ The full Google Play process is in [docs/RELEASE.md](docs/RELEASE.md). The priva
   licensed [CC0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain, commercial use allowed, attribution optional but given here).
   Only the nine-patch buttons and panels are used, drawn with nearest-neighbor scaling in `PixelUi.kt`; the belt and animations are drawn in Compose.
 - Font: the system default (not a pixel font yet).
-- Sound: synthesized live with the system `ToneGenerator`; no audio files.
+- Music and sound effects (`res/raw/*.ogg`): **synthesized for this project** by `docs/audio/gen_audio.py`, with no outside samples; see [docs/AUDIO_CREDITS.md](docs/AUDIO_CREDITS.md).
 - Only the original's sorting gameplay is borrowed; the name, theme and text are original.
 
 ## AI usage report
