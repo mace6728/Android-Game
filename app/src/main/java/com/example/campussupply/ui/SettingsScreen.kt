@@ -168,19 +168,24 @@ fun SettingsScreen(
     }
 
     if (confirmClear) {
+        // AlertDialog 開在自己的視窗,裡面的 stringResource 會用系統語言;先在這裡用遊戲語言取好字串。
+        val clearTitle = stringResource(R.string.settings_clear_scores)
+        val clearText = stringResource(R.string.settings_clear_confirm)
+        val clearYes = stringResource(R.string.settings_clear_yes)
+        val cancel = stringResource(R.string.settings_cancel)
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text(stringResource(R.string.settings_clear_scores), fontWeight = FontWeight.Bold) },
-            text = { Text(stringResource(R.string.settings_clear_confirm)) },
+            title = { Text(clearTitle, fontWeight = FontWeight.Bold) },
+            text = { Text(clearText) },
             confirmButton = {
                 TextButton(onClick = {
                     onClearScores()
                     confirmClear = false
-                }) { Text(stringResource(R.string.settings_clear_yes), color = Danger, fontWeight = FontWeight.Bold) }
+                }) { Text(clearYes, color = Danger, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmClear = false }) {
-                    Text(stringResource(R.string.settings_cancel), color = Ink)
+                    Text(cancel, color = Ink)
                 }
             },
             containerColor = Color.White,
