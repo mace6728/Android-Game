@@ -20,8 +20,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // 每次上傳到 Play Console 都必須遞增 versionCode。
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
     }
 
     // 只有 CI 的 release workflow 會提供這些環境變數;本機與一般 build 不受影響。
